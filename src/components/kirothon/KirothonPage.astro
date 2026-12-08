@@ -81,7 +81,7 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
   <section class="container-sbg grid items-start gap-6 pb-12 lg:grid-cols-2 lg:gap-12 lg:pb-16" aria-labelledby="format-title" data-reveal>
     <div>
       <h2 id="format-title" class="text-2xl sm:text-3xl">Cómo funciona</h2>
-      <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Compiten en <strong>equipos de hasta {KIROTHON.teamMax} personas</strong>. Un jurado de 3 personas evalúa los proyectos por sus méritos{KIROTHON.showDeliverablesAndRubric ? ', con la misma rúbrica para todos' : ''}.</p>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Compiten en <strong>equipos de {KIROTHON.teamMin} a {KIROTHON.teamMax} personas</strong>, cada uno con un líder. Todos los integrantes deben estar inscritos en Meetup o el equipo queda descalificado. Un jurado de 3 personas evalúa los proyectos por sus méritos{KIROTHON.showDeliverablesAndRubric ? ', con la misma rúbrica para todos' : ''}.</p>
       <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Los equipos presentan sus proyectos en formato feria. Cinco finalistas presentan en el escenario.</p>
     </div>
     {KIROTHON.showDeliverablesAndRubric && (

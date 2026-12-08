@@ -11,7 +11,11 @@ const members = Array.from({ length: teamMax }, (_, index) => index + 1);
   <section class="step meetup" aria-labelledby="kiro-step-1">
     <p class="step-number">Paso 1</p>
     <h2 id="kiro-step-1">Únete en Meetup</h2>
-    <p>Únete al evento antes de inscribir a tu equipo.</p>
+    <div class="warning" role="note">
+      <p class="warning-title"><span aria-hidden="true">⚠ </span>Todo el equipo debe estar inscrito en Meetup</p>
+      <p>Cada integrante, también el líder, se une al evento en Meetup con su propia cuenta. Si algún integrante no está inscrito, <strong>el equipo queda descalificado</strong>. Lo verificamos en la entrada.</p>
+      <p>Se aceptan equipos de 1, 2 o 3 personas. Cada equipo tiene un líder.</p>
+    </div>
     <div class="meetup-action"><MeetupLink /></div>
     <label class="check"><input id="kiro-meetup-check" type="checkbox" /> Ya me uní al evento en Meetup</label>
   </section>
@@ -58,6 +62,11 @@ const members = Array.from({ length: teamMax }, (_, index) => index + 1);
           <input id="kiro-website" name="website" tabindex="-1" autocomplete="off" />
         </div>
         <label class="check">
+          <input id="kiro-team-meetup" name="teamMeetup" type="checkbox" required aria-describedby="kiro-team-meetup-error" />
+          <span>Confirmo que <strong>todos los integrantes</strong> de este equipo están inscritos en el evento de Meetup. Si alguno no lo está, el equipo queda descalificado.</span>
+        </label>
+        <p class="field-error" id="kiro-team-meetup-error"></p>
+        <label class="check">
           <input id="kiro-consent" name="consent" type="checkbox" required aria-describedby="kiro-consent-error" />
           Autorizo a AWS SBG Univalle a tratar los datos personales de este registro para organizar el Kirothon, conforme a la Ley 1581 de 2012.
         </label>
@@ -91,6 +100,7 @@ const members = Array.from({ length: teamMax }, (_, index) => index + 1);
     const locked = registration.querySelector<HTMLElement>('#kiro-locked')!;
     const team = input('team');
     const consent = input('consent');
+    const teamMeetup = input('team-meetup');
     const teamMin = Number(registration.dataset.teamMin);
     const teamMax = Number(registration.dataset.teamMax);
     const memberFields = Array.from({ length: teamMax }, (_, index) => index + 1).map((number) => ({
@@ -183,6 +193,7 @@ const members = Array.from({ length: teamMax }, (_, index) => index + 1);
         emails.add(address);
         return { name: fullName, email: address };
       });
+      fieldError(teamMeetup, teamMeetup.checked ? '' : 'Confirma que todo el equipo está inscrito en Meetup.');
       fieldError(consent, consent.checked ? '' : 'Autoriza el tratamiento de datos para continuar.');
       const firstError = form.querySelector<HTMLInputElement>('[aria-invalid="true"]');
       if (firstError) {
@@ -259,6 +270,19 @@ const members = Array.from({ length: teamMax }, (_, index) => index + 1);
   }
   .action:hover:not(:disabled) { background: #7833dd; color: white; }
   .meetup-action { margin-block: 1.15rem; }
+  .warning {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.9rem 1rem;
+    border: 2px solid var(--kiro-purple);
+    border-radius: 0.6rem;
+    background: var(--sbg-bg-elevated);
+  }
+  .warning-title { font: 700 1.05rem/1.35 var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.02em; }
+  .warning strong { color: var(--kiro-light); }
+  .check + .field-error + .check { margin-top: 0.75rem; }
+  .check:has(#kiro-team-meetup) { margin-top: 1.25rem; }
   #kiro-step-1 { scroll-margin-top: 5rem; }
   .check { display: flex; gap: 0.65rem; align-items: flex-start; }
   .check input { flex: none; width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; accent-color: var(--kiro-purple); }
