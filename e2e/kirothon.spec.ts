@@ -18,6 +18,7 @@ async function fillTeam(page: Page, count = members.length) {
     await group.getByLabel('Nombre completo').fill(member.name);
     await group.getByLabel('Correo').fill(member.email);
   }
+  await page.getByRole('checkbox', { name: /todos los integrantes/ }).check();
   await page.getByRole('checkbox', { name: /Autorizo a AWS SBG Univalle/ }).check();
 }
 
@@ -154,4 +155,14 @@ test.describe('Registro para Kirothon', () => {
     await submit.click();
     await expect(page.getByText(`¡El equipo «${team}» quedó inscrito!`)).toBeVisible();
   });
+});
+
+test('avisa que todo el equipo debe estar en Meetup y exige confirmarlo', async ({ page }) => {
+  await page.goto('/kirothon');
+  await expect(page.getByText('Todo el equipo debe estar inscrito en Meetup')).toBeVisible();
+  await expect(page.getByText('el equipo queda descalificado').first()).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Ya me uní al evento en Meetup' }).check();
+  await page.getByRole('checkbox', { name: /Autorizo a AWS SBG Univalle/ }).check();
+  await page.getByRole('button', { name: 'Inscribir equipo' }).click();
+  await expect(page.getByText('Confirma que todo el equipo está inscrito en Meetup.')).toBeVisible();
 });
