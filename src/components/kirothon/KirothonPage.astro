@@ -22,7 +22,10 @@ const kiroTree = `tu-proyecto/
 │   │   ├── product.md
 │   │   └── tech.md
 │   ├── hooks/
-│   │   └── pruebas-al-guardar.kiro.hook
+│   │   └── pruebas-al-guardar.json
+│   ├── skills/
+│   │   └── revisar-accesibilidad/
+│   │       └── SKILL.md
 │   └── settings/
 │       └── mcp.json
 ├── src/
@@ -38,14 +41,180 @@ const kiroExtras = [
   ['Steering', 'reglas del proyecto en .kiro/steering/*.md.'],
   ['Hooks', 'automatizaciones útiles en .kiro/hooks/.'],
   ['MCP', 'servidores que de verdad usaron, en .kiro/settings/mcp.json.'],
-  ['Powers', 'powers de Kiro instalados y usados, documentados en el README o en .kiro.'],
+  ['Powers', 'powers de Kiro instalados y usados; como no quedan en .kiro, explícalos en el README.'],
+  ['Skills', 'instrucciones reutilizables en .kiro/skills/<nombre>/SKILL.md.'],
 ] as const;
+
+/** Parte un texto en tramos normales y de código (entre acentos graves). */
+const inline = (text: string) => text.split('`');
+
+/** Guía por función. Cada dato sale de kiro.dev/docs (specs, steering, hooks, mcp, powers, skills, ide/chat). */
+const kiroGuide = [
+  {
+    id: 'specs',
+    name: 'Specs (SDD)',
+    summary: 'Desarrollo guiado por especificaciones: requisitos, diseño y tareas antes del código.',
+    what: 'Una spec convierte una funcionalidad en tres documentos que Kiro genera y tú revisas: requirements.md (historias y criterios de aceptación), design.md (arquitectura y decisiones) y tasks.md (plan de tareas que el agente ejecuta).',
+    where: '`.kiro/specs/<funcionalidad>/`',
+    how: 'En el panel de Kiro, botón + en Specs (o Spec en el chat). Elige Feature, describe la funcionalidad y escoge Requirements-First. Revisa cada documento con el botón Review antes de pasar al siguiente.',
+    practices: [
+      'Requisitos en notación EARS: CUANDO [evento] EL SISTEMA DEBE [comportamiento]. Así cada criterio se puede probar.',
+      'No avances de fase sin leer: corrige requirements antes de generar design, y design antes de tasks.',
+      'Ejecuta las tareas desde `tasks.md` (una a una o con Run all Tasks); Kiro las marca In Progress y Done. Si cambias la spec, usa Sync Files.',
+    ],
+    exampleLabel: '.kiro/specs/asistencia/requirements.md',
+    example: `## Requisito 1: Registrar asistencia
+Historia: Como organizador, quiero registrar la
+asistencia con el código del estudiante.
+
+Criterios de aceptación
+1. CUANDO el organizador escanee un código válido
+   EL SISTEMA DEBE marcar la asistencia y mostrar
+   el nombre del estudiante.
+2. CUANDO el código ya esté registrado
+   EL SISTEMA DEBE mostrar «Asistencia ya registrada».`,
+  },
+  {
+    id: 'steering',
+    name: 'Steering',
+    summary: 'Reglas del proyecto que Kiro lee en cada conversación.',
+    what: 'Archivos Markdown con el contexto que no quieres repetir: qué hace el producto, el stack y la estructura del código.',
+    where: '`.kiro/steering/*.md`',
+    how: 'En el panel de Kiro, sección Steering, botón Generate Steering Docs: crea `product.md`, `tech.md` y `structure.md` a partir de tu repo. Para uno propio: + y escribe el archivo.',
+    practices: [
+      'Un tema por archivo y nombres claros (por ejemplo `api-rest-conventions.md`).',
+      'Explica el porqué, no solo la regla, y nunca pongas claves ni contraseñas.',
+      'Por defecto se incluyen siempre (`inclusion: always`). Con `inclusion: fileMatch` y `fileMatchPattern` solo se cargan al tocar esos archivos.',
+    ],
+    exampleLabel: '.kiro/steering/tech.md',
+    example: `---
+inclusion: always
+---
+# Stack
+- Frontend: React + Vite con TypeScript estricto.
+- Backend: AWS Lambda (Node.js) detrás de API Gateway.
+- Pruebas: Vitest; cada función nueva lleva su prueba.
+- Configuración por variables de entorno, nunca en el código.`,
+  },
+  {
+    id: 'hooks',
+    name: 'Hooks',
+    summary: 'Automatizaciones que se disparan con eventos del agente.',
+    what: 'Un hook escucha un evento (guardar o crear un archivo, enviar un prompt, terminar el agente, antes o después de usar una herramienta) y ejecuta un comando de shell o un prompt al agente.',
+    where: '`.kiro/hooks/<nombre>.json`',
+    how: 'En el panel de Kiro, sección Agent Hooks, botón + y Ask Kiro to create a hook. Describe en lenguaje natural lo que quieres y Kiro escribe el JSON.',
+    practices: [
+      'Una tarea por hook y patrones de archivos precisos (`src/**/*.ts`, no todo el repo).',
+      'Para tareas deterministas como pruebas o lint, usa un comando de shell: no gasta créditos. Los prompts al agente sí.',
+      'Los eventos de archivo solo reaccionan a cambios que hace el agente, no a los que haces tú a mano.',
+    ],
+    exampleLabel: '.kiro/hooks/pruebas-al-guardar.json',
+    example: String.raw`{
+  "version": "v1",
+  "hooks": [{
+    "name": "Pruebas al guardar",
+    "trigger": "PostFileSave",
+    "matcher": "src/.*\.ts$",
+    "action": {
+      "type": "command",
+      "command": "npm test"
+    },
+    "timeout": 120
+  }]
+}`,
+  },
+  {
+    id: 'mcp',
+    name: 'MCP',
+    summary: 'Conecta a Kiro con herramientas y datos externos.',
+    what: 'Los servidores MCP le dan al agente herramientas nuevas: buscar en la documentación de AWS, consultar una base de datos o leer un diseño.',
+    where: '`.kiro/settings/mcp.json` en el proyecto. El de usuario está en `~/.kiro/settings/mcp.json`.',
+    how: 'Paleta de comandos (Ctrl/Cmd + Shift + P) → Kiro: Open workspace MCP config (JSON). Agrega el servidor, guarda y revisa que conecte en la pestaña MCP servers del panel.',
+    practices: [
+      'Agrega solo servidores que de verdad usen, y cuenten en el README para qué.',
+      'Cero secretos en el archivo: usa `${VARIABLE}` y apruébala en el ajuste Mcp Approved Env Vars.',
+      'Un servidor local ejecuta código en tu máquina: usa servidores oficiales o de confianza y no apruebes todas sus herramientas con `autoApprove`.',
+    ],
+    exampleLabel: '.kiro/settings/mcp.json · documentación de AWS (requiere uv)',
+    example: `{
+  "mcpServers": {
+    "aws-docs": {
+      "command": "uvx",
+      "args": ["awslabs.aws-documentation-mcp-server@latest"],
+      "env": { "FASTMCP_LOG_LEVEL": "ERROR" },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}`,
+  },
+  {
+    id: 'powers',
+    name: 'Powers',
+    summary: 'Paquetes de conocimiento y herramientas para una tecnología.',
+    what: 'Un power le da al agente conocimiento especializado de una tecnología (por ejemplo Supabase, Stripe, Figma o servicios de AWS) y puede traer sus propios servidores MCP.',
+    where: 'Se instalan en Kiro, no en el repo: documenta en el README cuáles usaron y para qué.',
+    how: 'En kiro.dev/powers elige uno y pulsa Add to Kiro, o en el panel de Powers de Kiro busca en Available Powers y pulsa + Install.',
+    practices: [
+      'Instala los powers de las tecnologías que de verdad usa tu proyecto, no un catálogo.',
+      'Como no quedan en .kiro, la evidencia es el README: di qué power, para qué y qué resolvió.',
+    ],
+    exampleLabel: 'README.md',
+    example: `## Cómo usamos Kiro
+### Powers
+- Supabase: lo instalamos desde kiro.dev/powers y con él
+  creamos las tablas y las políticas de acceso de la app.`,
+  },
+  {
+    id: 'skills',
+    name: 'Skills',
+    summary: 'Instrucciones reutilizables que el agente activa cuando las necesita.',
+    what: 'Una skill es un paquete de instrucciones (estándar abierto Agent Skills). Kiro la activa sola cuando tu pedido coincide con su descripción, o la llamas con `/` y su nombre.',
+    where: '`.kiro/skills/<nombre>/SKILL.md`',
+    how: 'En el panel de Kiro, sección Agent Steering & Skills, botón + e Import a skill; o crea la carpeta con su `SKILL.md`.',
+    practices: [
+      'El `name` del encabezado debe ser igual al nombre de la carpeta (minúsculas y guiones).',
+      'Escribe una `description` concreta: de ella depende que Kiro la active en el momento correcto.',
+    ],
+    exampleLabel: '.kiro/skills/revisar-accesibilidad/SKILL.md',
+    example: `---
+name: revisar-accesibilidad
+description: Revisa formularios y botones del frontend y propone arreglos de accesibilidad.
+---
+1. Verifica que cada campo tenga su <label>.
+2. Revisa el contraste de los textos.
+3. Propón los cambios antes de editar.`,
+  },
+  {
+    id: 'modos',
+    name: 'Modos del chat',
+    summary: 'Cómo trabaja el agente y cuánta libertad le das.',
+    what: 'Al abrir un chat eliges un flujo: Spec, Quick Spec (genera las tres fases sin pausas de revisión), Plan, Bug Fix o Default para programar sin spec. Aparte, el modo de permisos define qué hace el agente sin preguntarte.',
+    where: 'En el chat; no crea archivos. Los agentes personalizados, si los usan, van en `.kiro/agents/<nombre>.json` o `.md`.',
+    how: 'Elige el flujo al iniciar el chat y cambia los permisos en el menú de permisos del campo de chat: Supervised, Accept file changes (antes Autopilot) o Approve for me.',
+    practices: [
+      'Empieza en Supervised: Kiro se detiene después de cada turno con cambios en archivos para que los revises.',
+      'Usa Spec para la funcionalidad principal y Quick Spec solo cuando los requisitos ya estén claros.',
+      '¿Empezaste con una conversación libre? Pide «Generate spec» y Kiro la convierte en spec.',
+    ],
+    exampleLabel: 'Chat de Kiro',
+    example: `Flujos:   Spec · Quick Spec · Plan · Bug Fix · Default
+Permisos: Supervised · Accept file changes · Approve for me`,
+  },
+];
+
+const kiroChecklist = [
+  'La carpeta `.kiro` está en el repo: `git check-ignore .kiro` no imprime nada.',
+  'Las specs tienen `requirements.md`, `design.md` y `tasks.md`, con las tareas ejecutadas marcadas como Done.',
+  'El README tiene una sección «Cómo usamos Kiro» con cada función que usaron, incluidos los powers.',
+  '`mcp.json` no tiene claves ni tokens: solo `${VARIABLE}`.',
+];
 
 const kiroScale = [
   'Sin carpeta .kiro.',
   'Carpeta .kiro decorativa o vacía.',
   'Specs completas.',
-  'Specs + 2 de: steering, hooks, MCP o powers, usados de verdad.',
+  'Specs + 2 de: steering, hooks, MCP, powers o skills, usados de verdad.',
   'Todo lo anterior, coherente con el código y explicado en el README.',
 ];
 
@@ -135,6 +304,40 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
         </div>
       </div>
     </div>
+    <h3 id="kiro-guide-title" class="mt-10 text-xl sm:text-2xl">Función por función</h3>
+    <p class="mt-2 max-w-2xl text-[var(--sbg-text-muted)]">Qué es, dónde vive en el repo, cómo se crea y un ejemplo para tu proyecto. Abre cada una.</p>
+    <div class="kiro-guide mt-4">
+      {kiroGuide.map((feature, index) => (
+        <details class="kiro-feature" id={`kiro-${feature.id}`} open={index === 0}>
+          <summary>
+            <span class="code-label feature-index" aria-hidden="true">0{index + 1}</span>
+            <span class="feature-head">
+              <span class="feature-name">{feature.name}</span>
+              <span class="feature-summary">{feature.summary}</span>
+            </span>
+            <span class="feature-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="feature-body">
+            <div>
+              <p>{inline(feature.what).map((part, i) => i % 2 ? <code>{part}</code> : part)}</p>
+              <dl class="feature-facts">
+                <div><dt class="code-label">Dónde vive</dt><dd>{inline(feature.where).map((part, i) => i % 2 ? <code>{part}</code> : part)}</dd></div>
+                <div><dt class="code-label">Cómo se crea</dt><dd>{inline(feature.how).map((part, i) => i % 2 ? <code>{part}</code> : part)}</dd></div>
+              </dl>
+              <p class="code-label mt-4 mb-2 practices-label">Buenas prácticas</p>
+              <ul class="recap-feature__list">
+                {feature.practices.map((practice) => <li>{inline(practice).map((part, i) => i % 2 ? <code>{part}</code> : part)}</li>)}
+              </ul>
+            </div>
+            <figure class="terminal feature-example">
+              <figcaption class="code-label terminal-label">{feature.exampleLabel}</figcaption>
+              <pre class="kiro-tree" tabindex="0" aria-label={`Ejemplo: ${feature.exampleLabel}`}><code>{feature.example}</code></pre>
+            </figure>
+          </div>
+        </details>
+      ))}
+    </div>
+
     <div class="recap-card mt-4">
       <h3 class="recap-card__title">Cómo se califica Uso de Kiro</h3>
       <ol class="kiro-scale mt-3">
@@ -142,6 +345,13 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
           <li><span class="code-label scale-score" aria-label={`Nivel ${index + 1}:`}>{index + 1}</span><span>{level}</span></li>
         ))}
       </ol>
+    </div>
+
+    <div class="recap-card kiro-checklist mt-4">
+      <h3 class="recap-card__title">Antes de entregar a las 5:30</h3>
+      <ul class="mt-3">
+        {kiroChecklist.map((item) => <li><span>{inline(item).map((part, i) => i % 2 ? <code>{part}</code> : part)}</span></li>)}
+      </ul>
     </div>
   </section>
 
@@ -361,6 +571,112 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
   .kiro-tree code { padding: 0; background: none; }
 
   .kiro-extras { border-color: var(--kiro-purple); }
+
+  .kiro-guide {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .kiro-feature {
+    border: 1px solid var(--sbg-border);
+    border-radius: 0.75rem;
+    background: var(--sbg-bg-elevated);
+  }
+
+  .kiro-feature[open] { border-color: var(--kiro-purple); }
+
+  .kiro-feature summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .kiro-feature summary::-webkit-details-marker { display: none; }
+
+  .kiro-feature summary:focus-visible {
+    outline: 2px solid var(--kiro-purple);
+    outline-offset: 2px;
+    border-radius: 0.75rem;
+  }
+
+  .feature-index {
+    color: var(--kiro-purple);
+    font-weight: 700;
+  }
+
+  .feature-head { display: grid; gap: 0.15rem; }
+  .feature-name { font-weight: 700; color: var(--sbg-text); }
+  .feature-summary { font-size: 0.92rem; color: var(--sbg-text-muted); }
+
+  .feature-toggle {
+    position: relative;
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  .feature-toggle::before,
+  .feature-toggle::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2px;
+    background: currentColor;
+    transform: translateY(-50%);
+  }
+
+  .feature-toggle::after { transform: translateY(-50%) rotate(90deg); }
+  .kiro-feature[open] .feature-toggle::after { transform: translateY(-50%); }
+
+  .feature-body {
+    display: grid;
+    gap: 1rem;
+    padding: 0 1rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  @media (min-width: 1024px) {
+    .feature-body { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; }
+  }
+
+  .feature-facts {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .feature-facts dt, .practices-label { margin-bottom: 0.2rem; font-size: 0.75rem; color: var(--sbg-text-subtle); }
+  .feature-body code, .kiro-checklist code { overflow-wrap: anywhere; font-size: 0.85em; }
+
+  .feature-example { background: var(--sbg-bg); }
+  .feature-example .terminal-label { font-size: 0.7rem; overflow-wrap: anywhere; }
+
+  .kiro-checklist { border-color: var(--kiro-purple); }
+
+  .kiro-checklist ul {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .kiro-checklist li {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: 0.7rem;
+    align-items: baseline;
+  }
+
+  .kiro-checklist li::before {
+    content: '';
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid var(--kiro-purple);
+    border-radius: 0.2rem;
+    transform: translateY(0.1rem);
+  }
 
   .kiro-scale {
     display: grid;
