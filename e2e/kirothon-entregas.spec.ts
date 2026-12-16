@@ -98,7 +98,7 @@ for (const width of [390, 1280]) {
     await click('Calificar');
     await page.getByLabel('Nombre del jurado').fill('Lina');
     await page.locator('#team').selectOption(team);
-    await expect(page.getByText(/Sugerencia del agente/)).toContainText('Código claro');
+    await expect(page.locator('#calidad .suggestion')).toContainText('Código claro');
     for (const round of ['feria', 'final']) {
       await page.locator('#round').selectOption(round);
       const buttons = page.locator('.choices:visible span').getByText('5', { exact: true });
@@ -129,7 +129,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator('#Ranking')).toContainText('100 / 100');
     await click('Informes');
     await page.locator('summary').click();
-    await expect(page.getByText('¿Cómo validaron?')).toBeVisible();
+    await expect(page.locator('#Informes').getByText('¿Cómo validaron?')).toBeVisible();
     await page.reload();
     await expect(page.getByText(/Faltan 1/)).toBeVisible();
     await click('Salir');
@@ -156,4 +156,62 @@ test('El panel se recupera de una desconexión y conserva la nota al refrescar',
   await page.getByRole('button', { name: 'Actualizar' }).click();
   await expect.poll(() => calls).toBe(4);
   await expect(page.locator('#calidad input').first()).toBeChecked();
+});
+
+test('Informe v2 en la planilla y reenvío del equipo', async ({ page }) => {
+  const attack = '<img src=x onerror=alert(1)>';
+  const report = {
+    version: 2, engine: 'kiro-cli',
+    summary: 'Nube Andina monitorea la humedad del suelo y avisa a los agricultores cuándo regar sus cultivos.',
+    strengths: ['Las alertas se ajustan al tipo de cultivo y al municipio.'],
+    risks: ['La demo depende de una conexión estable.'],
+    repoFacts: { commits: 18, authors: 3, hasReadme: true, hasTests: true, firstCommit: '2026-12-18', lastCommit: '2026-12-19' },
+    kiro: { hasKiroDir: true, evidence: 'Las especificaciones incluyen escenarios de sequía.' },
+    questionsForJudge: ['¿Qué pasa si un sensor deja de enviar datos?'],
+    consistency: { runs: 2, unstable: ['proceso'] },
+    suggested: {
+      solucion: { score: 4, confidence: 'media', why: 'La demo conecta las lecturas con el envío de alertas.', evidence: ['src/alertas.ts'] },
+      proceso: { score: 3, why: 'Hay especificaciones y tareas, pero falta documentar las decisiones.' },
+      calidad: { score: 4 }, creatividad: { score: 4 }, validacion: { score: 3 }, pitch: { score: 5 },
+    },
+  };
+  let stale = false;
+  await page.route(endpoint, route => {
+    expect(route.request().postDataJSON().op).toBe('dashboard');
+    return route.fulfill({ json: {
+      ...dashboard, submissions: [{ ...delivery, commit: stale ? 'b'.repeat(40) : commit }],
+      reports: [{ team, commit, report: stale ? { ...report, injection: { detected: true, findings: [attack] } } : report }],
+    } });
+  });
+  await page.goto('/kirothon/staff');
+  await page.locator('#key').fill('prueba');
+  await page.locator('#enter').click();
+  await page.getByRole('button', { name: 'Calificar' }).click();
+  await page.locator('#judge').fill('Lina');
+  await page.locator('#team').selectOption(team);
+  const agent = page.locator('#agent');
+  await expect(agent).toContainText(report.summary);
+  await expect(agent.getByText('Commit abcd123')).toHaveAttribute('href', repo + '/commit/' + commit);
+  await expect(page.locator('#solucion')).toContainText('Agente sugiere 4/5 · confianza media');
+  await expect(page.locator('#solucion code')).toHaveText('src/alertas.ts');
+  await expect(page.locator('#proceso')).toContainText('sugerencia inestable');
+  await expect(page.locator('#agent-total')).toContainText('62 / 85');
+  await expect(page.locator('input:checked')).toHaveCount(0);
+  await page.screenshot({ path: '/tmp/panel-informe.png', fullPage: true });
+  await page.locator('#round').selectOption('final');
+  await expect(page.locator('#agent-total')).toContainText('62 / 100 · sin pitch');
+  await page.getByRole('button', { name: 'Usar sugerencias del agente' }).click();
+  await expect(page.locator('input:checked')).toHaveCount(5);
+  await expect(page.locator('#pitch input:checked')).toHaveCount(0);
+  await expect(page.locator('#solucion input:checked')).toHaveValue('4');
+  await page.locator('#solucion span').first().click();
+  stale = true;
+  await page.locator('#refresh').click();
+  await expect(agent).toContainText('El equipo reenvió: este informe es del commit anterior');
+  await expect(agent).toContainText('Posible intento de manipular al evaluador');
+  await expect(agent).toContainText(attack);
+  await expect(agent.locator('img')).toHaveCount(0);
+  await expect(page.locator('#solucion input:checked')).toHaveValue('1');
+  await page.locator('#team').selectOption('Café');
+  await expect(agent).toContainText('Este equipo no ha entregado.');
 });

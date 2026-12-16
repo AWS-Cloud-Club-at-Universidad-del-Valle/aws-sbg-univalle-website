@@ -38,14 +38,23 @@ const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
             <label>Equipo<select id="team" required aria-describedby="feedback"></select></label>
           </div>
           <p>Solo cuentan las notas del jurado. Si vuelves a guardar, reemplazas tu nota para este equipo y ronda.</p>
-          <div class="grid">
-            {CRITERIA.map(c=><fieldset class="card" id={c.id}>
-              <legend>{c.label} · {c.weight} pts</legend>
-              <p>{c.hint}</p><p class="suggestion"></p>
-              <div class="choices">{[1,2,3,4,5].map(n=><label><input type="radio" name={c.id} value={n} required aria-describedby="feedback" /><span>{n}</span></label>)}</div>
-            </fieldset>)}
+          <div class="worksheet">
+            <aside id="agent" hidden aria-live="polite" aria-labelledby="agent-title">
+              <h2 id="agent-title">Lo que vio el agente</h2>
+              <div id="report-content"></div>
+            </aside>
+            <div class="grades">
+              <p id="agent-total"></p>
+              <button type="button" id="apply" hidden>Usar sugerencias del agente</button>
+              {CRITERIA.map(c=><fieldset class="card" id={c.id}>
+                <legend>{c.label} · {c.weight} pts</legend>
+                <p>{c.hint}</p>
+                <div class="choices">{[1,2,3,4,5].map(n=><label><input type="radio" name={c.id} value={n} required aria-describedby="feedback" /><span>{n}</span></label>)}</div>
+                <div class="suggestion"></div>
+              </fieldset>)}
+              <p id="preview"></p><button class="primary" id="save">Guardar</button>
+            </div>
           </div>
-          <p id="preview"></p><button class="primary" id="save">Guardar</button>
         </fieldset>
         <p id="feedback" role="status"></p>
       </form>
@@ -93,4 +102,27 @@ const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
   .suggestion,#error,#feedback { border-left:4px solid var(--accent); padding-left:10px; color:white }
   summary { min-height:44px; padding:10px 0 }
   #time { font:14px 'Space Mono',monospace }
+  .worksheet,.grades { display:grid; gap:20px; align-items:start; min-width:0 }
+  #agent { min-width:0; padding:clamp(16px,2vw,24px); border:1px solid var(--accent); border-radius:12px; background:#141414; box-shadow:8px 8px 0 var(--accent) }
+  #agent h2 { font-size:21px }
+  #agent h3,details h3 { margin-top:20px; font-size:16px; color:#fff; border-left:4px solid var(--accent); padding-left:8px }
+  ul { margin:6px 0; padding-left:20px }
+  li + li { margin-top:6px }
+  dl { display:grid; grid-template-columns:auto 1fr; margin:8px 0; font-size:14px }
+  dt,dd { padding:5px 0; border-bottom:1px solid #393939 }
+  dt { color:#bbb }
+  dd { margin-left:12px; text-align:right }
+  .warning { background:white; color:black; padding:12px; margin:14px 0; border-left:6px solid var(--accent) }
+  .warning h3 { color:black!important; margin:0!important }
+  .suggestion:not(:empty) { margin-top:16px; font-size:15px }
+  .suggestion strong,#agent-total { color:#fff } .suggestion strong { border-bottom:2px solid var(--accent) }
+  code { display:block; margin-top:6px; font:13px 'Space Mono',monospace }
+  #agent-total,#preview { margin:0; font-weight:bold }
+  #apply { border-color:var(--accent) }
+  #apply:hover { background:#262626 }
+  @media(min-width:850px) {
+    main:has(#Calificar:not([hidden])) { width:min(1140px,92%) }
+    .worksheet:has(#agent:not([hidden])) { grid-template-columns: 4fr 5fr; gap:36px }
+    #agent { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto }
+  }
 </style>
