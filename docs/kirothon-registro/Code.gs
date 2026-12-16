@@ -235,9 +235,32 @@ function submitProject(payload) {
   const commit = latestCommit(repo, properties.GITHUB_TOKEN);
   if (commit.error) return failure(commit.error);
   const team = row[1];
-  return upsert(db, 'Entregas', old => old[0] === team, old => [
+  const result = upsert(db, 'Entregas', old => old[0] === team, old => [
     team, row[3], repo, description, commit.sha, commit.date, now, old ? Number(old[7]) + 1 : 1,
   ], { team, repo, commit: commit.sha, submittedAt: now.toISOString() });
+  notifyEvaluator(properties);
+  return result;
+}
+
+// Avisa al agente evaluador (GitHub Actions) que hay una entrega nueva. Si falla, la entrega
+// igual queda guardada: el agente tiene una revisión programada de respaldo cada 5 minutos.
+// No envía datos del equipo: el agente los lee del panel con la clave del staff.
+function notifyEvaluator(properties) {
+  const token = properties.GITHUB_DISPATCH_TOKEN;
+  const repo = properties.EVALUATOR_REPO;
+  if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo || '')) return;
+  try {
+    UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/dispatches', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'User-Agent': 'Kirothon' },
+      payload: JSON.stringify({ event_type: 'entrega' }),
+      muteHttpExceptions: true,
+      followRedirects: false,
+    });
+  } catch {
+    // Sin aviso: el respaldo programado la recoge.
+  }
 }
 
 const WEIGHTS = { solucion: 25, calidad: 15, proceso: 20, creatividad: 15, validacion: 10, pitch: 15 };

@@ -37,6 +37,11 @@ export interface RankRow {
 export interface ReportRow { team: string; commit: string; createdAt: string; report: Report }
 
 export interface Report {
+  version?: 2;
+  strengths?: string[];
+  risks?: string[];
+  consistency?: { runs: number; unstable: CriterionId[] };
+  injection?: { detected: boolean; findings: string[] };
   engine?: string;
   summary?: string;
   repoFacts?: {
@@ -49,7 +54,7 @@ export interface Report {
     firstCommit?: string;
     lastCommit?: string;
   };
-  suggested?: Partial<Record<CriterionId, { score: number; why?: string }>>;
+  suggested?: Partial<Record<CriterionId, { score: number; why?: string; evidence?: string[]; confidence?: 'alta' | 'media' | 'baja' }>>;
   notes?: Partial<Record<CriterionId, string>>;
   kiro?: { hasKiroDir?: boolean; specs?: string[]; hooks?: string[]; steering?: string[]; evidence?: string };
   alerts?: string[];
