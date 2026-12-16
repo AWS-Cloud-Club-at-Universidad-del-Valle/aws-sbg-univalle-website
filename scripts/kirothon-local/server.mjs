@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { createScript } from '../../tests/apps-script/services.js';
 
 const {
-  STAFF_KEY = 'ensayo-local',
+  STAFF_KEY,
   SUBMIT_OPENS_AT = '2000-01-01T00:00:00Z',
   SUBMIT_DEADLINE = '2100-01-01T00:00:00Z',
   GITHUB_TOKEN,
@@ -24,6 +24,8 @@ function github(url, { headers }) {
   if (status !== 200) console.warn('GitHub HTTP', status);
   return { getResponseCode: () => status, getContentText: () => output.slice(0, -3) };
 }
+
+if (!STAFF_KEY) throw new Error('Define STAFF_KEY en el entorno local');
 
 const { tables, doPost } = createScript(
   { STAFF_KEY, SUBMIT_OPENS_AT, SUBMIT_DEADLINE, GITHUB_TOKEN }, github, Date,
