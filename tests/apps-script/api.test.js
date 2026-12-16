@@ -62,6 +62,23 @@ test('entrega, normalización, reemplazo, privacidad y token', () => {
   assert.doesNotMatch(JSON.stringify(data), /@|Leo Sol|mock|test-only/);
 });
 
+test('avisa al agente evaluador sin datos del equipo y sin romper la entrega', () => {
+  const { post, calls, properties, responses } = fixture();
+  assert.equal(post(submit).ok, true);
+  assert.equal(calls.some(c => c.url.includes('/dispatches')), false); // sin token no avisa
+  Object.assign(properties, { GITHUB_DISPATCH_TOKEN: 'dispatch', EVALUATOR_REPO: 'dueno/evaluador' });
+  assert.equal(post(submit).ok, true);
+  const notice = calls.find(c => c.url === 'https://api.github.com/repos/dueno/evaluador/dispatches');
+  assert.equal(notice.options.headers.Authorization, 'Bearer dispatch');
+  assert.deepEqual(JSON.parse(notice.options.payload), { event_type: 'entrega' });
+  responses.push([200, { private: false }], [200, [{ sha, commit: { committer: { date: now } } }]], [500, {}]);
+  assert.equal(post(submit).ok, true); // GitHub falla al avisar: la entrega igual queda
+  properties.EVALUATOR_REPO = 'x/../../user';
+  const before = calls.length;
+  post(submit);
+  assert.equal(calls.slice(before).some(c => c.url.includes('/dispatches')), false);
+});
+
 test('ventana configurable, honeypot, identidad y campos públicos', () => {
   const { post, properties, tables, calls } = fixture();
   properties.SUBMIT_OPENS_AT = '2026-12-19T20:01:00Z';
