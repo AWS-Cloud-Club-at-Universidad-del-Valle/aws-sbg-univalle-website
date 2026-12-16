@@ -1,8 +1,17 @@
 const HEADERS = [
-  'Fecha', 'Equipo', 'Líder nombre', 'Líder correo', 'Integrante 2 nombre',
-  'Integrante 2 correo', 'Integrante 3 nombre', 'Integrante 3 correo', 'Meetup', 'Consentimiento',
+  'Fecha',
+  'Equipo',
+  'Líder nombre',
+  'Líder correo',
+  'Integrante 2 nombre',
+  'Integrante 2 correo',
+  'Integrante 3 nombre',
+  'Integrante 3 correo',
+  'Meetup',
+  'Consentimiento',
 ];
-const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
+const EMAIL_PATTERN =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
 
 function doPost(e) {
   let payload;
@@ -15,13 +24,13 @@ function doPost(e) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return failure('La solicitud de inscripción no es válida.');
   }
-  if (payload.action !== undefined && payload.action !== "register") {
+  if (payload.action !== undefined && payload.action !== 'register') {
     try {
-      if (payload.action === "submit") return submitProject(payload);
-      if (payload.action === "staff") return staff(payload);
-      return failure("Acción no válida.");
+      if (payload.action === 'submit') return submitProject(payload);
+      if (payload.action === 'staff') return staff(payload);
+      return failure('Acción no válida.');
     } catch {
-      return failure("No pudimos procesar la solicitud en este momento.");
+      return failure('No pudimos procesar la solicitud en este momento.');
     }
   }
   if (payload.website) return json({ ok: true });
@@ -76,10 +85,14 @@ function doPost(e) {
     }
 
     sheet.appendRow([
-      new Date(), sheetText(team),
+      new Date(),
+      sheetText(team),
       // Siempre 3 pares de columnas; los integrantes ausentes quedan vacíos.
-      ...[0, 1, 2].flatMap((i) => members[i] ? [sheetText(members[i].name), sheetText(members[i].email)] : ['', '']),
-      true, true,
+      ...[0, 1, 2].flatMap((i) =>
+        members[i] ? [sheetText(members[i].name), sheetText(members[i].email)] : ['', ''],
+      ),
+      true,
+      true,
     ]);
     SpreadsheetApp.flush();
     return json({ ok: true });
@@ -104,8 +117,7 @@ function failure(error) {
 }
 
 function json(result) {
-  return ContentService.createTextOutput(JSON.stringify(result))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Ejecútala una vez desde el editor: autoriza el script y prepara la pestaña Equipos.
@@ -121,6 +133,8 @@ function setup() {
 
 const TABLES = {
   Equipos: HEADERS,
+  Usuarios: ['usuario', 'nombre', 'rol', 'modulos', 'salt', 'hash', 'activo', 'creado', 'actualizado'],
+  Finalistas: ['op', 'sale', 'entra', 'usuario', 'fecha'],
   Entregas: ['Equipo', 'Líder correo', 'Repo', 'Descripción', 'Commit', 'Fecha commit', 'Entregado', 'Envíos'],
   Calificaciones: ['Ronda', 'Jurado', 'Equipo', 'Notas', 'Actualizado'],
   Informes: ['Equipo', 'Commit', 'Creado', 'Informe'],
@@ -134,7 +148,9 @@ function normalized(value) {
 }
 
 function githubUrl(value) {
-  const match = /^https:\/\/(?:www\.)?github\.com\/([a-z0-9-]+)\/([a-z0-9._-]+)(?:\/tree\/[^\s?#]+|\/)?$/i.exec(clean(value));
+  const match = /^https:\/\/(?:www\.)?github\.com\/([a-z0-9-]+)\/([a-z0-9._-]+)(?:\/tree\/[^\s?#]+|\/)?$/i.exec(
+    clean(value),
+  );
   if (!match) return null;
   const repo = match[2].replace(/\.git$/i, '');
   if (!repo || repo === '.' || repo === '..') return null;
@@ -154,7 +170,7 @@ function windowError(now, window) {
 }
 
 function validKey(key, expected) {
-  return !!clean(expected) && key === expected;
+  return !!clean(expected) && equalText(key, expected);
 }
 
 function database(properties) {
@@ -171,25 +187,33 @@ function readRows(db, name) {
 
 function findTeam(db, team) {
   const name = normalized(team);
-  return name && readRows(db, 'Equipos').find(row => normalized(row[1]) === name);
+  return name && readRows(db, 'Equipos').find((row) => normalized(row[1]) === name);
 }
 
 function upsert(db, name, matches, makeRow, result = {}) {
+  return locked(() => saveRow(db, name, matches, makeRow, result));
+}
+
+function locked(run) {
   const lock = LockService.getScriptLock();
   try {
     if (!lock.tryLock(10000)) return failure('El registro está ocupado en este momento.');
-    const sheet = db.getSheetByName(name) || db.insertSheet(name);
-    if (!sheet.getLastRow()) sheet.appendRow(TABLES[name]);
-    const rows = readRows(db, name);
-    const index = rows.findIndex(matches);
-    const values = makeRow(rows[index]).map(value => typeof value === 'string' ? sheetText(value) : value);
-    if (index < 0) sheet.appendRow(values);
-    else sheet.getRange(index + 2, 1, 1, values.length).setValues([values]);
-    SpreadsheetApp.flush();
-    return json({ ok: true, ...result });
+    return run();
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
+}
+
+function saveRow(db, name, matches, makeRow, result = {}) {
+  const sheet = db.getSheetByName(name) || db.insertSheet(name);
+  if (!sheet.getLastRow()) sheet.appendRow(TABLES[name]);
+  const rows = readRows(db, name);
+  const index = rows.findIndex(matches);
+  const values = makeRow(rows[index]).map((value) => (typeof value === 'string' ? sheetText(value) : value));
+  if (index < 0) sheet.appendRow(values);
+  else sheet.getRange(index + 2, 1, 1, values.length).setValues([values]);
+  SpreadsheetApp.flush();
+  return json({ ok: true, ...result });
 }
 
 function latestCommit(repo, token) {
@@ -235,9 +259,13 @@ function submitProject(payload) {
   const commit = latestCommit(repo, properties.GITHUB_TOKEN);
   if (commit.error) return failure(commit.error);
   const team = row[1];
-  const result = upsert(db, 'Entregas', old => old[0] === team, old => [
-    team, row[3], repo, description, commit.sha, commit.date, now, old ? Number(old[7]) + 1 : 1,
-  ], { team, repo, commit: commit.sha, submittedAt: now.toISOString() });
+  const result = upsert(
+    db,
+    'Entregas',
+    (old) => old[0] === team,
+    (old) => [team, row[3], repo, description, commit.sha, commit.date, now, old ? Number(old[7]) + 1 : 1],
+    { team, repo, commit: commit.sha, submittedAt: now.toISOString() },
+  );
   notifyEvaluator(properties);
   return result;
 }
@@ -253,7 +281,11 @@ function notifyEvaluator(properties) {
     UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/dispatches', {
       method: 'post',
       contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'User-Agent': 'Kirothon' },
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'Kirothon',
+      },
       payload: JSON.stringify({ event_type: 'entrega' }),
       muteHttpExceptions: true,
       followRedirects: false,
@@ -263,20 +295,22 @@ function notifyEvaluator(properties) {
   }
 }
 
-const WEIGHTS = { solucion: 25, calidad: 15, proceso: 20, creatividad: 15, validacion: 10, pitch: 15 };
+const WEIGHTS = { solucion: 20, usoKiro: 15, proceso: 15, calidad: 15, creatividad: 15, validacion: 5, pitch: 15 };
 
 function criteria(round) {
-  return Object.keys(WEIGHTS).filter(key => key !== 'pitch' || round === 'final');
+  return Object.keys(WEIGHTS).filter((key) => key !== 'pitch' || round === 'final');
 }
 
 function validScores(round, scores) {
-  if (!['feria', 'final'].includes(round) || !scores || typeof scores !== 'object') return false;
+  if (round !== 'final' || !scores || typeof scores !== 'object') return false;
   const keys = criteria(round);
-  return Object.keys(scores).length === keys.length && keys.every(key =>
-    Number.isInteger(scores[key]) && scores[key] >= 1 && scores[key] <= 5);
+  return (
+    Object.keys(scores).length === keys.length &&
+    keys.every((key) => Number.isInteger(scores[key]) && scores[key] >= 1 && scores[key] <= 5)
+  );
 }
 
-function ranking(round, scores) {
+function ranking(round, scores, times) {
   const keys = criteria(round);
   const teams = new Map();
   for (const vote of scores) {
@@ -297,9 +331,11 @@ function ranking(round, scores) {
     row.total /= 5 * row.judges;
     for (const key of keys) row.perCriterion[key] /= row.judges;
   }
-  const compare = (a, b) => b.total - a.total ||
+  const compare = (a, b) =>
+    b.total - a.total ||
     b.perCriterion.solucion - a.perCriterion.solucion ||
-    b.perCriterion.calidad - a.perCriterion.calidad;
+    b.perCriterion.usoKiro - a.perCriterion.usoKiro ||
+    times.get(a.team) - times.get(b.team);
   rows.sort(compare);
   rows.forEach((row, i) => {
     row.position = i && !compare(rows[i - 1], row) ? rows[i - 1].position : i + 1;
@@ -307,51 +343,311 @@ function ranking(round, scores) {
   return rows;
 }
 
+const MODULES = ['inscripciones', 'entregas', 'informes', 'ranking'];
+const MASTER = {
+  usuario: 'maestro',
+  nombre: 'Maestro',
+  rol: 'admin',
+  activo: true,
+  modulos: [...MODULES, 'finalistas', 'jurado', 'usuarios'],
+};
+
+function equalText(a, b) {
+  if (typeof a !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < b.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function mac(text, key) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, key));
+}
+
+function passwordHash(password, salt) {
+  let value = salt;
+  for (let i = 0; i < 2000; i++) value = mac(value, password);
+  return value;
+}
+
+function profile([usuario, nombre, rol, csv, , , activo, creado, actualizado]) {
+  const modulos =
+    rol === 'admin'
+      ? MASTER.modulos
+      : rol === 'jurado'
+        ? ['finalistas', 'jurado']
+        : MODULES.filter((m) => csv.split(',').includes(m));
+  return { usuario, nombre, rol, modulos, activo, creado, actualizado };
+}
+
+function passwordFingerprint(row, secret) {
+  return mac(row[5], secret).slice(0, 12);
+}
+
+function login(p, users, props) {
+  const master = p.key !== undefined;
+  const id = master ? MASTER.usuario : normalized(p.usuario);
+  if (!master && (id === MASTER.usuario || !/^[a-z0-9_.-]{1,64}$/.test(id)))
+    return failure('Credenciales incorrectas.');
+  const cache = CacheService.getScriptCache();
+  const bucket = 'login:' + id;
+  const now = new Date().getTime();
+  const attempts = JSON.parse(cache.get(bucket) || '[]').filter((t) => now - t < 900000);
+  const blocked = 'Demasiados intentos. Vuelve a intentar en 15 minutos.';
+  if (attempts.length >= 5) return failure(blocked);
+  const row = users.find((r) => r[0] === id);
+  const valid = master
+    ? validKey(p.key, props.STAFF_KEY)
+    : row && row[6] && typeof p.password === 'string' && equalText(passwordHash(p.password, row[4]), row[5]);
+  if (!valid) {
+    attempts.push(now);
+    cache.put(bucket, JSON.stringify(attempts), 900);
+    return failure(attempts.length >= 5 ? blocked : 'Credenciales incorrectas.');
+  }
+  cache.remove(bucket);
+  if (!props.SESSION_SECRET) {
+    props.SESSION_SECRET = Utilities.getUuid() + Utilities.getUuid();
+    PropertiesService.getScriptProperties().setProperty('SESSION_SECRET', props.SESSION_SECRET);
+  }
+  const fields = [id, master ? 'admin' : row[2], now + 43200000];
+  if (!master) fields.push(passwordFingerprint(row, props.SESSION_SECRET));
+  const body = fields.join('|');
+  return json({ ok: true, token: body + '.' + mac(body, props.SESSION_SECRET) });
+}
+
+function authenticate(p, users, props) {
+  const master = MASTER;
+  if (validKey(p.key, props.STAFF_KEY)) return master;
+  if (!props.SESSION_SECRET || typeof p.token !== 'string') return;
+  const index = p.token.lastIndexOf('.');
+  const body = p.token.slice(0, index);
+  if (!equalText(p.token.slice(index + 1), mac(body, props.SESSION_SECRET))) return;
+  const [id, role, exp, fingerprint] = body.split('|');
+  if (!(Number(exp) > new Date().getTime())) return;
+  if (id === MASTER.usuario && props.STAFF_KEY) return master;
+  const row = users.find((r) => r[0] === id && r[2] === role && r[6] === true);
+  if (!row || !equalText(fingerprint, passwordFingerprint(row, props.SESSION_SECRET))) return;
+  return profile(row);
+}
+
+function accounts(db, p, users, user) {
+  const change = p.op === 'password.change';
+  if (!change && user.rol !== 'admin') return failure('Sin permiso.');
+  if (p.op === 'users.list') return json({ ok: true, users: users.map(profile) });
+  const id = change ? user.usuario : normalized(p.usuario);
+  const old = users.find((r) => r[0] === id);
+  const create = p.op === 'users.create';
+  if (!/^[a-z0-9_.-]{1,64}$/.test(id) || id === MASTER.usuario || create === !!old)
+    return failure('Usuario inválido, inexistente o duplicado.');
+  const now = new Date();
+  const row = old ? old.slice() : [id, '', '', '', '', '', true, now];
+  const result = {};
+  if (create || p.op === 'users.update') {
+    if (p.nombre !== undefined) row[1] = clean(p.nombre);
+    if (p.rol !== undefined) row[2] = p.rol;
+    if (!row[1] || !['admin', 'jurado', 'staff'].includes(row[2])) return failure('Nombre o rol inválido.');
+    if (p.modulos !== undefined) {
+      const list = Array.isArray(p.modulos) ? p.modulos : clean(p.modulos).split(',').filter(Boolean);
+      if (!list.every((m) => MODULES.includes(m))) return failure('Módulo inválido.');
+      row[3] = list.join(',');
+    }
+    if (row[2] !== 'staff') row[3] = '';
+    if (p.activo !== undefined && !create) row[6] = p.activo;
+    if (typeof row[6] !== 'boolean') return failure('Estado inválido.');
+    if (
+      old &&
+      old[2] === 'admin' &&
+      old[6] &&
+      (!row[6] || row[2] !== 'admin') &&
+      !users.some((r) => r !== old && r[2] === 'admin' && r[6])
+    )
+      return failure('Debe quedar un admin activo.');
+  } else if (change) {
+    if (typeof p.actual !== 'string' || !equalText(passwordHash(p.actual, row[4]), row[5]))
+      return failure('Contraseña incorrecta.');
+    if (typeof p.nueva !== 'string' || p.nueva.length < 10) return failure('Mínimo 10 caracteres.');
+  } else if (p.op !== 'users.reset') return failure('Operación no válida.');
+  if (create || change || p.op === 'users.reset') {
+    if (!change) result.password = Utilities.getUuid().replace(/-/g, '');
+    row[4] = Utilities.getUuid();
+    row[5] = passwordHash(change ? p.nueva : result.password, row[4]);
+    CacheService.getScriptCache().remove('login:' + id);
+  }
+  row[8] = now;
+  return saveRow(
+    db,
+    'Usuarios',
+    (r) => r[0] === id,
+    () => row,
+    result,
+  );
+}
+
 function staff(payload) {
+  if (['dashboard', 'users.list'].includes(payload.op)) return staffOperation(payload);
+  return locked(() => staffOperation(payload));
+}
+
+function staffOperation(payload) {
   const properties = PropertiesService.getScriptProperties().getProperties();
-  if (!validKey(payload.key, properties.STAFF_KEY)) return failure('Clave incorrecta.');
   const db = database(properties);
-  if (payload.op === 'dashboard') return dashboard(db, properties);
+  const users = readRows(db, 'Usuarios');
+  const { op, sale, entra } = payload;
+  if (op === 'login') return login(payload, users, properties);
+  const user = authenticate(payload, users, properties);
+  if (!user)
+    return payload.token !== undefined
+      ? json({ ok: false, expired: true, error: 'Sesión expirada. Ingresa de nuevo.' })
+      : failure('Clave incorrecta.');
+  const admin = user.rol === 'admin';
+  if (op === 'password.change' || clean(op).startsWith('users.')) return accounts(db, payload, users, user);
+  if (op === 'dashboard') return json(dashboard(db, properties, user));
+  if (admin && ['finalists.swap', 'finalists.reset'].includes(op)) {
+    const swap = op === 'finalists.swap';
+    if (swap) {
+      const { finalists, agentRanking } = dashboard(db, properties, user);
+      if (
+        !finalists.some((r) => r.team === sale) ||
+        finalists.some((r) => r.team === entra) ||
+        !agentRanking.some((r) => r.team === entra && r.total !== null)
+      )
+        return failure('Cambio inválido.');
+    }
+    return saveRow(
+      db,
+      'Finalistas',
+      () => false,
+      () => [op, swap ? sale : '', swap ? entra : '', user.usuario, new Date()],
+    );
+  }
   const registered = findTeam(db, payload.team);
   if (!registered) return failure('No encontramos ese equipo.');
   const team = registered[1];
-  if (payload.op === 'score') {
+  if (op === 'score' && user.modulos.includes('jurado')) {
     const { round, scores } = payload;
-    const judge = clean(payload.judge);
-    if (!judge || !validScores(round, scores)) return failure('La calificación no es válida.');
-    return upsert(db, 'Calificaciones',
-      row => row[0] === round && row[1] === judge && row[2] === team,
-      () => [round, judge, team, JSON.stringify(scores), new Date()]);
+    if (!validScores(round, scores)) return failure('La calificación no es válida.');
+    if (!dashboard(db, properties, user).finalists.some((r) => r.team === team))
+      return failure('Solo se califican finalistas.');
+    return saveRow(
+      db,
+      'Calificaciones',
+      (r) => r[0] === round && r[1] === user.usuario && r[2] === team,
+      () => [round, user.usuario, team, JSON.stringify(scores), new Date()],
+    );
   }
-  if (payload.op === 'report') {
+  if (payload.op === 'report' && admin) {
     const { commit, report } = payload;
     if (!SHA.test(clean(commit)) || !report || typeof report !== 'object' || Array.isArray(report)) {
       return failure('El informe no es válido.');
     }
     const data = JSON.stringify(report);
     if (data.length > 45000) return failure('El informe supera los 45.000 caracteres.');
-    return upsert(db, 'Informes', row => row[0] === team, () => [team, clean(commit), new Date(), data]);
+    return saveRow(
+      db,
+      'Informes',
+      (row) => row[0] === team,
+      () => [team, clean(commit), new Date(), data],
+    );
   }
   return failure('Operación no válida.');
 }
 
-function dashboard(db, properties) {
-  const teams = readRows(db, 'Equipos').filter(row => row[1]).map(row => ({
-    team: row[1], leader: row[2], members: [row[2], row[4], row[6]].filter(Boolean).length,
-    registeredAt: row[0],
-  }));
-  const submissions = readRows(db, 'Entregas').filter(row => row[0]).map(row => ({
-    team: row[0], repo: row[2], description: row[3], commit: row[4],
-    commitDate: row[5], submittedAt: row[6], count: row[7],
-  }));
-  const reports = readRows(db, 'Informes').filter(row => row[0]).map(row => ({
-    team: row[0], commit: row[1], createdAt: row[2], report: JSON.parse(row[3]),
-  }));
-  const scores = readRows(db, 'Calificaciones').filter(row => row[0]).map(row => ({
-    round: row[0], judge: row[1], team: row[2], scores: JSON.parse(row[3]), updatedAt: row[4],
-  }));
-  return json({
-    ok: true, now: new Date(), window: submissionWindow(properties), teams, submissions, reports, scores,
-    ranking: { feria: ranking('feria', scores), final: ranking('final', scores) },
-  });
+function dashboard(db, properties, user) {
+  const teams = readRows(db, 'Equipos')
+    .filter((row) => row[1])
+    .map((row) => ({
+      team: row[1],
+      leader: row[2],
+      members: [row[2], row[4], row[6]].filter(Boolean).length,
+      registeredAt: row[0],
+    }));
+  const submissions = readRows(db, 'Entregas')
+    .filter((row) => row[0])
+    .map((row) => ({
+      team: row[0],
+      repo: row[2],
+      description: row[3],
+      commit: row[4],
+      commitDate: row[5],
+      submittedAt: row[6],
+      count: row[7],
+    }));
+  const reports = readRows(db, 'Informes')
+    .filter((row) => row[0])
+    .map((row) => ({
+      team: row[0],
+      commit: row[1],
+      createdAt: row[2],
+      report: JSON.parse(row[3]),
+    }));
+  const scores = readRows(db, 'Calificaciones')
+    .filter((row) => row[0])
+    .map((row) => ({
+      round: row[0],
+      judge: row[1],
+      team: row[2],
+      scores: JSON.parse(row[3]),
+      updatedAt: row[4],
+    }));
+  const window = submissionWindow(properties);
+  const now = new Date();
+  const result = { ok: true, user, now, window };
+  const has = (m) => user.modulos.includes(m);
+  if (has('inscripciones')) result.teams = teams;
+  else if (has('entregas')) result.teams = teams.map(({ team }) => ({ team }));
+  if (has('entregas')) result.submissions = submissions;
+  if (has('informes')) result.reports = reports;
+  if (!has('ranking') && !has('finalistas')) return result;
+
+  const delivery = new Map(submissions.map((s) => [s.team, s]));
+  const latest = new Map(reports.map((r) => [r.team, r]));
+  const times = new Map(submissions.map((s) => [s.team, new Date(s.submittedAt).getTime()]));
+  const keys = criteria('agent');
+  const agentRanking = teams
+    .map(({ team }) => {
+      const sub = delivery.get(team);
+      const entry = latest.get(team);
+      const suggested = entry && entry.report.suggested;
+      if (
+        !sub ||
+        !suggested ||
+        entry.commit !== sub.commit ||
+        !keys.every((k) => suggested[k] && [1, 2, 3, 4, 5].includes(suggested[k].score))
+      )
+        return { team, total: null };
+      const total = keys.reduce((sum, k) => sum + (suggested[k].score * WEIGHTS[k]) / 5, 0);
+      return { team, total, solucion: suggested.solucion.score, usoKiro: suggested.usoKiro.score };
+    })
+    .sort(
+      (a, b) =>
+        b.total - a.total ||
+        b.solucion - a.solucion ||
+        b.usoKiro - a.usoKiro ||
+        times.get(a.team) - times.get(b.team),
+    );
+  const eligible = agentRanking.filter((r) => r.total !== null);
+  const automatic = () => eligible.slice(0, 5).map((r) => ({ ...r, origin: 'agente' }));
+  let finalists = automatic();
+  for (const [op, sale, entra] of readRows(db, 'Finalistas')) {
+    if (op === 'finalists.reset') {
+      finalists = automatic();
+      continue;
+    }
+    const index = finalists.findIndex((r) => r.team === sale);
+    const next = eligible.find((r) => r.team === entra);
+    if (index >= 0 && next && !finalists.some((r) => r.team === entra))
+      finalists[index] = { ...next, origin: 'admin' };
+  }
+  const selected = (r) => finalists.some((f) => f.team === r.team);
+  const votes = scores.filter((r) => selected(r) && validScores(r.round, r.scores));
+  if (has('ranking')) result.ranking = { final: ranking('final', votes, times) };
+  if (has('finalistas'))
+    Object.assign(result, { agentRanking, finalists, provisional: now < new Date(window.deadline) });
+  if (has('jurado')) {
+    result.scores = user.rol === 'admin' ? votes : votes.filter((r) => r.judge === user.usuario);
+    if (user.rol === 'jurado') {
+      result.submissions = submissions.filter(selected);
+      result.reports = reports.filter(selected);
+    }
+  }
+  return result;
 }

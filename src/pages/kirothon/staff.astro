@@ -2,7 +2,7 @@
 import '@fontsource/space-mono/400.css';
 import '@fontsource/space-mono/700.css';
 import { CRITERIA, ROUNDS } from '@/components/kirothon/staff/criteria';
-const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
+const views = ['Entregas','Inscripciones','Informes','Ranking','Finalistas','Jurado','Usuarios'];
 ---
 <!doctype html>
 <html lang="es">
@@ -19,21 +19,57 @@ const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
     <div id="actions" hidden><button id="refresh">Actualizar</button> <button id="exit">Salir</button></div>
   </header>
   <form id="login" autocomplete="off">
-    <label>Clave del staff<input type="password" id="key" required aria-describedby="error" /></label>
+    <fieldset id="personal"><label>Usuario<input name="usuario" required autocomplete="username"/></label>
+    <label>Contraseña<input name="password" type="password" required autocomplete="current-password"/></label></fieldset>
+    <fieldset id="master" hidden disabled><label>Clave del staff<input type="password" id="key" required aria-describedby="error" /></label>
+    </fieldset>
     <button id="enter" class="primary">Entrar</button>
+    <button id="mode" type="button">Entrar con llave maestra</button>
   </form>
   <p role="alert" id="error"></p>
   <div id="panel" hidden>
     <p id="time"></p>
+    <details id="change"><summary>Cambiar contraseña</summary><form id="password" class="grid">
+      <label>Actual<input name="actual" required type="password"/></label>
+      <label>Nueva<input name="nueva" required minlength="10" type="password"/></label>
+      <button>Guardar contraseña</button>
+    </form></details>
+    <p id="notice" role="status"></p>
+    <dialog id="temporary"><p>Contraseña temporal. No se vuelve a mostrar.</p><code id="once"></code>
+      <form method="dialog"><button id="copy" type="button">Copiar</button> <button>Cerrar</button></form>
+    </dialog>
     <nav aria-label="Vistas del panel">
       {views.map((view,i)=><button aria-pressed={i===0?'true':'false'} aria-controls={view}>{view}</button>)}
     </nav>
     <section id="Entregas"></section>
-    <section id="Calificar" hidden>
+    <section id="Inscripciones" hidden></section>
+    <section id="Finalistas" hidden>
+      <div id="top"></div>
+      <form id="swap" class="grid">
+        <label>Sale<select name="sale" required></select></label>
+        <label>Entra<select name="entra" required></select></label>
+        <button id="replace">Cambiar finalista</button><button type="button" id="automatic">Restablecer top 5</button>
+      </form>
+      <div id="full"></div>
+    </section>
+    <section id="Usuarios" hidden>
+      <form id="account" class="card">
+        <div class="grid">
+          <label>Usuario<input name="usuario" required pattern="[a-zA-Z0-9_.\-]{1,64}" /></label>
+          <label>Nombre<input name="nombre" required/></label>
+          <label>Rol<select name="rol"><option>staff</option><option>jurado</option><option>admin</option></select></label>
+        </div>
+        <fieldset id="modules"><legend>Módulos del staff</legend>
+          {['inscripciones','entregas','informes','ranking'].map(m=><label><input type="checkbox" name="modulos" value={m}/>{m} </label>)}
+        </fieldset>
+        <button id="create">Crear usuario</button> <button type="reset">Cancelar</button>
+      </form>
+      <div class="scroll"><table><thead><tr>{['Usuario','Nombre','Rol','Módulos','Acciones'].map(v=><th>{v}</th>)}</tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+    <section id="Jurado" hidden>
       <form id="score" aria-describedby="feedback">
         <fieldset id="editor">
           <div class="grid">
-            <label>Nombre del jurado<input id="judge" required pattern=".*\S.*" aria-describedby="feedback" /></label>
             <label>Ronda<select id="round">{ROUNDS.map(r=><option value={r.id}>{r.label}</option>)}</select></label>
             <label>Equipo<select id="team" required aria-describedby="feedback"></select></label>
           </div>
@@ -69,6 +105,11 @@ const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
 </body>
 </html>
 <style is:global>
+  #mode { font-size:14px; background:none; border:none; text-decoration:underline }
+  .scroll { overflow:auto }
+  th,td { text-align:left; padding:8px; border-bottom:1px solid #555 }
+  input[type=checkbox] { display:inline; width:20px; vertical-align:middle; accent-color:var(--accent) }
+  dialog { background:#191919; color:white; border:2px solid var(--accent) }
   * { box-sizing:border-box }
   [hidden], p:empty { display:none!important }
   body { --accent:#9046FF; color-scheme:dark; background:#090909; color:white; margin:0; font:16px/1.5 system-ui; overflow-wrap:anywhere }
@@ -121,7 +162,7 @@ const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
   #apply { border-color:var(--accent) }
   #apply:hover { background:#262626 }
   @media(min-width:850px) {
-    main:has(#Calificar:not([hidden])) { width:min(1140px,92%) }
+    main:has(#Jurado:not([hidden])) { width:min(1140px,92%) }
     .worksheet:has(#agent:not([hidden])) { grid-template-columns: 4fr 5fr; gap:36px }
     #agent { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto }
   }

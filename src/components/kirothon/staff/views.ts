@@ -1,7 +1,7 @@
 import { CRITERIA, ROUNDS, type CriterionId } from './criteria';
 import type { Dashboard, Report, SubmissionRow } from './types';
 
-function node(tag: string, text = '') {
+export function node(tag: string, text = '') {
   const element = document.createElement(tag);
   element.textContent = text;
   return element;
@@ -58,7 +58,6 @@ export function renderViews(data: Dashboard) {
     if (!data.ranking[id].length) column.append(node('p', 'Aún no hay calificaciones.'));
     for (const row of data.ranking[id]) {
       const card = node('article');
-      if (id === 'feria' && row.position <= 5) card.className = 'top';
       card.append(
         node('h3', '#' + row.position + ' · ' + row.team),
         node('p', row.total + ' / ' + max + ' · Jurados ' + row.judges),
@@ -123,7 +122,7 @@ export function renderReport(root: HTMLElement, submission?: SubmissionRow, comm
   }
   if (report?.injection?.detected)
     section('Posible intento de manipular al evaluador', report.injection.findings, true);
-  if (report && commit !== submission?.commit)
+  if (submission && report && commit !== submission?.commit)
     section('El equipo reenvió: este informe es del commit anterior', [], true);
 
   const repo = submission?.repo.replace(/\/$/, '');
