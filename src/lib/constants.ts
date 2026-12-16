@@ -95,6 +95,21 @@ export const KIROTHON = {
   cover: '/kirothon/portada-kirothon-1200x675.png',
 } as const;
 
+/**
+ * Rúbrica de la Kirothon: suma 100. Los 6 primeros los califican agente y jurado
+ * (máximo 85: Σ puntaje 1–5 × peso / 5); el pitch solo lo califica el jurado en la final.
+ * Empates: mayor `solucion`, luego mayor `usoKiro`, luego la entrega más temprana.
+ */
+export const KIROTHON_RUBRIC = [
+  { id: 'solucion', label: 'Solución y demo', weight: 20, description: '¿Resuelve un problema real? ¿La demo funciona de punta a punta?' },
+  { id: 'usoKiro', label: 'Uso de Kiro', weight: 15, description: 'Kiro como herramienta principal: specs, steering, hooks, MCP y powers en la carpeta .kiro, explicados en el README.' },
+  { id: 'proceso', label: 'Proceso', weight: 15, description: 'Decisiones técnicas, cómo se repartieron el trabajo y qué cambiaron cuando algo falló.' },
+  { id: 'calidad', label: 'Calidad técnica', weight: 15, description: 'Claridad del código, decisiones de diseño y facilidad para ejecutar la solución.' },
+  { id: 'creatividad', label: 'Creatividad', weight: 15, description: 'Originalidad de la idea y del enfoque.' },
+  { id: 'validacion', label: 'Validación', weight: 5, description: 'Comprobaron que la solución cumple lo que promete y reconocen sus límites.' },
+  { id: 'pitch', label: 'Pitch', weight: 15, description: 'Claridad del problema, la solución y su impacto. Solo los 5 finalistas, ante el jurado.' },
+] as const;
+
 export const NAV_LINKS: INavLink[] = [
   { href: '/', label: 'Inicio' },
   { href: '/about', label: 'Nosotros' },

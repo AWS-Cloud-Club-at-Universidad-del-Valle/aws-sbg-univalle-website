@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const endpoint = 'https://kirothon-form.example.test/exec';
 const team = 'Nube Tuluá';
@@ -165,4 +166,59 @@ test('avisa que todo el equipo debe estar en Meetup y exige confirmarlo', async 
   await page.getByRole('checkbox', { name: /Autorizo a AWS SBG Univalle/ }).check();
   await page.getByRole('button', { name: 'Inscribir equipo' }).click();
   await expect(page.getByText('Confirma que todo el equipo está inscrito en Meetup.')).toBeVisible();
+});
+
+test('la Kirothon es híbrida y no publica el link del Meet', async ({ page }) => {
+  await page.goto('/kirothon');
+  await expect(page.getByText('Hackathon híbrida')).toBeVisible();
+  await expect(page.getByText('Villa Campestre · Híbrida')).toHaveCount(2);
+  await expect(page.getByText('Villa Campestre · Presencial')).toHaveCount(0);
+  await expect(page.getByText(/virtual por Google Meet/)).toBeVisible();
+  await expect(page.getByText(/el link está en el evento de Meetup/)).toBeVisible();
+  await expect(page.locator('a[href*="meet.google.com"]')).toHaveCount(0);
+});
+
+test('explica cómo usar Kiro en el repositorio', async ({ page }) => {
+  await page.goto('/kirothon');
+  const section = page.getByRole('region', { name: 'Cómo usar Kiro en tu proyecto' });
+  await expect(section).toBeVisible();
+  await expect(section).toContainText('15 puntos');
+  const tree = section.getByRole('figure', { name: 'Ejemplo de repositorio' });
+  for (const file of ['.kiro/', 'requirements.md', 'design.md', 'tasks.md', 'steering/', 'hooks/', 'mcp.json', 'README.md']) {
+    await expect(tree).toContainText(file);
+  }
+  await expect(section.getByRole('heading', { name: 'Lo mínimo' })).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Lo que suma' })).toBeVisible();
+  await expect(section).toContainText('.gitignore');
+  for (const name of ['Steering', 'Hooks', 'MCP', 'Powers']) {
+    await expect(section.getByText(`${name}:`, { exact: true })).toBeVisible();
+  }
+  await expect(section.getByRole('heading', { name: 'Cómo se califica Uso de Kiro' })).toBeVisible();
+  await expect(section.locator('.kiro-scale li')).toHaveCount(5);
+});
+
+test('premios: finalistas por revisión técnica y físicos solo presenciales', async ({ page }) => {
+  await page.goto('/kirothon');
+  const awards = page.getByRole('region', { name: 'Premios' });
+  await expect(awards).toContainText('5 finalistas');
+  await expect(awards).toContainText('apoyada por un agente');
+  await expect(awards).toContainText('el jurado decide el podio');
+  await expect(awards).toContainText('1.000 por participante');
+  await expect(awards).toContainText('solo para quienes participen presencialmente');
+  await expect(page.getByText('Puedes construir con las herramientas que quieras')).toHaveCount(0);
+  await expect(page.getByText('Decide el jurado')).toHaveCount(0);
+});
+
+test('la rúbrica tiene 7 criterios que suman 100 y 85 sin el pitch', () => {
+  // constants.ts usa import.meta.env y no se puede importar en Playwright: se lee el bloque de la rúbrica.
+  const source = readFileSync(new URL('../src/lib/constants.ts', import.meta.url), 'utf8');
+  const block = source.slice(source.indexOf('export const KIROTHON_RUBRIC'), source.indexOf('] as const;', source.indexOf('export const KIROTHON_RUBRIC')));
+  const rubric = [...block.matchAll(/id: '(\w+)',.*?weight: (\d+)/g)].map(([, id, weight]) => [id, Number(weight)] as const);
+  expect(rubric).toEqual([
+    ['solucion', 20], ['usoKiro', 15], ['proceso', 15], ['calidad', 15],
+    ['creatividad', 15], ['validacion', 5], ['pitch', 15],
+  ]);
+  const total = (rows: typeof rubric) => rows.reduce((sum, [, weight]) => sum + weight, 0);
+  expect(total(rubric)).toBe(100);
+  expect(total(rubric.filter(([id]) => id !== 'pitch'))).toBe(85);
 });
