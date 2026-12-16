@@ -3,7 +3,7 @@ import Countdown from './Countdown.astro';
 import Registration from './Registration.astro';
 import Submission from './Submission.astro';
 import SectionDivider from '@/components/common/SectionDivider.astro';
-import { KIROTHON } from '@/lib/constants';
+import { KIROTHON, KIROTHON_RUBRIC } from '@/lib/constants';
 
 const steps = [
   ['Requisitos', 'Define qué debe hacer tu solución.'],
@@ -11,23 +11,53 @@ const steps = [
   ['Tareas', 'Organiza el trabajo que el agente irá ejecutando.'],
 ];
 
-const rubric = [
-  ['Solución y demo', '¿Resuelve un problema real? ¿La demo funciona en vivo, de punta a punta?', 25],
-  ['Proceso', 'Decisiones técnicas, cómo se repartieron el trabajo y qué cambiaron cuando algo falló.', 20],
-  ['Calidad técnica', 'Claridad del código, decisiones de diseño y facilidad para ejecutar la solución.', 15],
-  ['Creatividad', 'Originalidad de la idea y del enfoque.', 15],
-  ['Pitch', 'Claridad del problema, la solución y su impacto (solo en la final).', 15],
-  ['Validación', 'Comprobaron que la solución cumple lo que promete y reconocen sus límites.', 10],
+const kiroTree = `tu-proyecto/
+├── .kiro/
+│   ├── specs/
+│   │   └── registro-usuarios/
+│   │       ├── requirements.md
+│   │       ├── design.md
+│   │       └── tasks.md
+│   ├── steering/
+│   │   ├── product.md
+│   │   └── tech.md
+│   ├── hooks/
+│   │   └── pruebas-al-guardar.kiro.hook
+│   └── settings/
+│       └── mcp.json
+├── src/
+└── README.md   ← «Cómo usamos Kiro»`;
+
+const kiroMinimum = [
+  'La carpeta .kiro subida al repositorio. Revisa que no esté en tu .gitignore.',
+  'Specs completas de al menos una funcionalidad: requirements.md, design.md y tasks.md, con las tareas marcadas y el código haciendo lo que dicen.',
+  'Una sección en el README que explique cómo usaron cada función de Kiro.',
+];
+
+const kiroExtras = [
+  ['Steering', 'reglas del proyecto en .kiro/steering/*.md.'],
+  ['Hooks', 'automatizaciones útiles en .kiro/hooks/.'],
+  ['MCP', 'servidores que de verdad usaron, en .kiro/settings/mcp.json.'],
+  ['Powers', 'powers de Kiro instalados y usados, documentados en el README o en .kiro.'],
 ] as const;
 
-const maxPoints = Math.max(...rubric.map(([, , points]) => points));
+const kiroScale = [
+  'Sin carpeta .kiro.',
+  'Carpeta .kiro decorativa o vacía.',
+  'Specs completas.',
+  'Specs + 2 de: steering, hooks, MCP o powers, usados de verdad.',
+  'Todo lo anterior, coherente con el código y explicado en el README.',
+];
+
+const rubricTotal = KIROTHON_RUBRIC.reduce((sum, { weight }) => sum + weight, 0);
+const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
 ---
 
 <div class="kirothon">
   <header class="hero relative pt-20 pb-12 lg:pt-24 lg:pb-16">
     <div class="container-sbg relative grid items-center gap-8 lg:grid-cols-[4fr_6fr] lg:gap-12">
       <div>
-        <p class="code-label event-label mb-4">Hackathon presencial</p>
+        <p class="code-label event-label mb-4">Hackathon híbrida</p>
         <h1 class="text-[2.4rem] leading-[1.08] tracking-tight sm:text-5xl lg:text-[4rem]">Kirothon</h1>
         <p class="mt-5 text-lg leading-relaxed sm:text-xl">Construye con <strong class="kiro-underline">Kiro</strong> en equipos de hasta {KIROTHON.teamMax} personas.</p>
         <p class="mt-2">Organiza AWS Student Builder Group Univalle, con el respaldo de Kiro.</p>
@@ -39,7 +69,8 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
           </div>
           <div>
             <dt class="code-label mb-1">Dónde</dt>
-            <dd>Universidad del Valle, Sede Tuluá<br />Villa Campestre · Presencial</dd>
+            <dd>Universidad del Valle, Sede Tuluá<br />Villa Campestre · Híbrida</dd>
+            <dd class="mt-1 text-sm text-[var(--sbg-text-muted)]">¿Vives fuera de Tuluá? Participa virtual por Google Meet.</dd>
           </div>
         </dl>
       </div>
@@ -60,7 +91,7 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
 
   <div class="marquee" aria-hidden="true">
     <div class="marquee-track">
-      {Array.from({ length: 8 }, () => <span>KIROTHON · TULUÁ · 19 DIC · EQUIPOS DE HASTA {KIROTHON.teamMax} ·</span>)}
+      {Array.from({ length: 8 }, () => <span>KIROTHON · TULUÁ + VIRTUAL · 19 DIC · EQUIPOS DE HASTA {KIROTHON.teamMax} ·</span>)}
     </div>
   </div>
 
@@ -81,19 +112,53 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
     </div>
   </section>
 
+  <section class="container-sbg pb-12 lg:pb-16" aria-labelledby="kiro-use-title" data-reveal>
+    <h2 id="kiro-use-title" class="text-2xl sm:text-3xl">Cómo usar Kiro en tu proyecto</h2>
+    <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Kiro es la herramienta principal de desarrollo. El criterio <strong>Uso de Kiro</strong> vale <strong>15 puntos</strong> y se califica en tu repositorio: lo que hay en la carpeta <code>.kiro</code> y lo que explica el README.</p>
+    <div class="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <figure class="terminal">
+        <figcaption class="code-label terminal-label">Ejemplo de repositorio</figcaption>
+        <pre class="kiro-tree" tabindex="0"><code>{kiroTree}</code></pre>
+      </figure>
+      <div class="grid gap-4">
+        <div class="recap-card">
+          <h3 class="recap-card__title">Lo mínimo</h3>
+          <ul class="recap-feature__list mt-3">
+            {kiroMinimum.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="recap-card kiro-extras">
+          <h3 class="recap-card__title">Lo que suma</h3>
+          <ul class="recap-feature__list mt-3">
+            {kiroExtras.map(([name, description]) => <li><strong>{name}:</strong> {description}</li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="recap-card mt-4">
+      <h3 class="recap-card__title">Cómo se califica Uso de Kiro</h3>
+      <ol class="kiro-scale mt-3">
+        {kiroScale.map((level, index) => (
+          <li><span class="code-label scale-score" aria-label={`Nivel ${index + 1}:`}>{index + 1}</span><span>{level}</span></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
   <section class="container-sbg grid items-start gap-6 pb-12 lg:grid-cols-2 lg:gap-12 lg:pb-16" aria-labelledby="format-title" data-reveal>
     <div>
       <h2 id="format-title" class="text-2xl sm:text-3xl">Cómo funciona</h2>
-      <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Compiten en <strong>equipos de {KIROTHON.teamMin} a {KIROTHON.teamMax} personas</strong>, cada uno con un líder. Todos los integrantes deben estar inscritos en Meetup o el equipo queda descalificado. Un jurado de 3 personas evalúa los proyectos por sus méritos{KIROTHON.showDeliverablesAndRubric ? ', con la misma rúbrica para todos' : ''}.</p>
-      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Los equipos presentan sus proyectos en formato feria. Cinco finalistas presentan en el escenario.</p>
+      <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Compiten en <strong>equipos de {KIROTHON.teamMin} a {KIROTHON.teamMax} personas</strong>, cada uno con un líder. Todos los integrantes deben estar inscritos en Meetup o el equipo queda descalificado.</p>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Es <strong>híbrida</strong>: puedes ir a la sede de Tuluá o participar virtual si vives fuera. Los equipos virtuales trabajan conectados al Google Meet del evento; el link está en el evento de Meetup. La inscripción es igual para todos: cada integrante se une en Meetup y el líder inscribe al equipo aquí.</p>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Al cierre de entregas (5:30 p.m.), una revisión técnica de todos los repositorios, apoyada por un agente, elige <strong>5 finalistas</strong>{KIROTHON.showDeliverablesAndRubric ? ' con la misma rúbrica para todos' : ''}. Los 5 hacen pitch y el jurado decide el podio.</p>
     </div>
     {KIROTHON.showDeliverablesAndRubric && (
       <div class="recap-card lifted deliverables">
         <h3 class="recap-card__title">Qué entrega cada equipo</h3>
         <ul class="recap-feature__list mt-3">
-          <li>Un repositorio con instrucciones para ejecutar la solución (a las 5:30 p.m.).</li>
-          <li>Una demo funcionando, de punta a punta, para la feria.</li>
-          <li>Si clasifican: un pitch de 3 minutos, con 2 minutos de preguntas.</li>
+          <li>Un repositorio con instrucciones para ejecutar la solución y la carpeta .kiro (a las 5:30 p.m.).</li>
+          <li>Una demo funcionando, de punta a punta.</li>
+          <li>Si quedan entre los 5 finalistas: un pitch de 3 minutos, con 2 minutos de preguntas.</li>
         </ul>
       </div>
     )}
@@ -106,7 +171,8 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
     <div class="grid items-start gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
       <div>
         <h2 id="rubric-title" class="text-2xl sm:text-3xl">Rúbrica</h2>
-        <p class="mt-4"><strong class="rubric-total">100</strong> puntos</p>
+        <p class="mt-4"><strong class="rubric-total">{rubricTotal}</strong> puntos</p>
+        <p class="mt-4 max-w-sm text-[var(--sbg-text-muted)]">La revisión técnica califica los 6 primeros criterios (85 puntos) y elige a los finalistas. El pitch (15) lo califica el jurado en la final. En caso de empate gana más puntos en Solución y demo, luego en Uso de Kiro, luego la entrega más temprana.</p>
       </div>
       <div class="recap-card">
         <table aria-labelledby="rubric-title">
@@ -114,16 +180,16 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
             <tr><th scope="col" class="code-label">Criterio</th><th scope="col" class="code-label">Puntos</th></tr>
           </thead>
           <tbody>
-            {rubric.map(([name, description, points]) => (
+            {KIROTHON_RUBRIC.map(({ label, description, weight }) => (
               <tr data-score-row>
                 <th scope="row">
-                  <strong>{name}</strong>
+                  <strong>{label}</strong>
                   <span>{description}</span>
                   <div class="score-track" aria-hidden="true">
-                    <div class="score-fill" style={`--score: ${points / maxPoints}`}></div>
+                    <div class="score-fill" style={`--score: ${weight / maxPoints}`}></div>
                   </div>
                 </th>
-                <td>{points}</td>
+                <td>{weight}</td>
               </tr>
             ))}
           </tbody>
@@ -139,14 +205,19 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
     <section class="recap-card lifted" aria-labelledby="awards-title">
       <h2 id="awards-title" class="text-2xl sm:text-3xl">Premios</h2>
       <p class="my-3 text-2xl font-extrabold kiro-underline">1.º <span>·</span> 2.º <span>·</span> 3.º</p>
-      <p>Y dos menciones: <strong>Mejor uso de Kiro</strong> y <strong>Mejor pitch</strong>. Puedes construir con las herramientas que quieras: el puesto se gana por el proyecto. Decide el jurado.</p>
+      <p>Y dos menciones: <strong>Mejor uso de Kiro</strong> y <strong>Mejor pitch</strong>.</p>
+      <p class="mt-3">Al cierre de entregas (5:30 p.m.), una revisión técnica de todos los repositorios, apoyada por un agente, elige 5 finalistas. Los 5 hacen pitch y el jurado decide el podio.</p>
+      <ul class="recap-feature__list mt-3">
+        <li><strong>Créditos de Kiro, para todos:</strong> 1.000 por participante, más los del podio y las menciones, presencial o virtual.</li>
+        <li><strong>Premios y obsequios físicos:</strong> solo para quienes participen presencialmente.</li>
+      </ul>
     </section>
     <section class="recap-card lifted" aria-labelledby="pending-title">
       <h2 id="pending-title" class="text-2xl sm:text-3xl">Próximamente</h2>
       <p class="mt-3">Lo anunciamos muy pronto. Mantente atento en Meetup:</p>
       <ul class="recap-feature__list mt-3">
         <li>Quiénes serán los jurados.</li>
-        <li>Los créditos para cada equipo.</li>
+        <li>Los créditos del podio y de las menciones.</li>
       </ul>
     </section>
   </div>
@@ -157,7 +228,7 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
       <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">La Kirothon reúne a 80 constructores para crear con Kiro en equipos de hasta {KIROTHON.teamMax} personas.</p>
       <dl class="my-6 grid gap-4 border-y border-[var(--sbg-border)] py-5 sm:grid-cols-3">
         <div><dt class="code-label mb-1">Cuándo</dt><dd><time datetime={KIROTHON.date}>{KIROTHON.dateLabel}</time><br />{KIROTHON.hours} (hora de Colombia)</dd></div>
-        <div><dt class="code-label mb-1">Dónde</dt><dd>Universidad del Valle, Sede Tuluá<br />Villa Campestre · Presencial</dd></div>
+        <div><dt class="code-label mb-1">Dónde</dt><dd>Universidad del Valle, Sede Tuluá<br />Villa Campestre · Híbrida</dd><dd class="mt-1 text-sm text-[var(--sbg-text-muted)]">Virtual: Google Meet, con el link en el evento de Meetup.</dd></div>
         <div><dt class="code-label mb-1">Qué traer</dt><dd>Trae tu laptop. Si ya tienes a tus dos parceros, ¡caigan juntos!</dd></div>
       </dl>
       <a class="recap-btn recap-btn--primary" href="#kiro-step-1">Empezar por Meetup</a>
@@ -277,6 +348,37 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
 
   @media (min-width: 640px) {
     .spec-step + .spec-step { border-top: 0; }
+  }
+
+  .kiro-tree {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font: 0.8rem/1.6 var(--kiro-mono);
+    white-space: pre;
+  }
+
+  .kiro-tree code { padding: 0; background: none; }
+
+  .kiro-extras { border-color: var(--kiro-purple); }
+
+  .kiro-scale {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .kiro-scale li {
+    display: grid;
+    grid-template-columns: 1.75rem 1fr;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .scale-score {
+    color: var(--kiro-purple);
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0;
   }
 
   .deliverables {
