@@ -1,6 +1,7 @@
 ---
 import Countdown from './Countdown.astro';
 import Registration from './Registration.astro';
+import Submission from './Submission.astro';
 import SectionDivider from '@/components/common/SectionDivider.astro';
 import { KIROTHON } from '@/lib/constants';
 
@@ -54,6 +55,8 @@ const maxPoints = Math.max(...rubric.map(([, , points]) => points));
   </header>
 
   <Registration />
+
+  <Submission />
 
   <div class="marquee" aria-hidden="true">
     <div class="marquee-track">
