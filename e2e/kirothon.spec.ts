@@ -37,6 +37,12 @@ test.describe('Registro para Kirothon', () => {
     await expect(page.getByRole('heading', { name: '¿Qué es Kiro?' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Cómo funciona', exact: true })).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Rúbrica' })).toHaveCount(0);
+    await expect(page.getByText(/\d+ puntos/)).toHaveCount(0);
+    await expect(page.getByText('Cómo se califica Uso de Kiro')).toHaveCount(0);
+    const howItWorks = page.getByRole('region', { name: 'Cómo funciona' });
+    await expect(howItWorks.getByRole('heading', { name: 'Qué se va a mirar' })).toBeVisible();
+    await expect(howItWorks).toContainText('spec-driven');
+    await expect(howItWorks.getByRole('link', { name: 'Kiro University' })).toHaveAttribute('href', 'https://kiro.dev/2026/university/');
     await expect(page.getByText('Qué entrega cada equipo')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Premios' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Nos vemos en la Kirothon' })).toBeVisible();
@@ -182,7 +188,7 @@ test('explica cómo usar Kiro en el repositorio', async ({ page }) => {
   await page.goto('/kirothon');
   const section = page.getByRole('region', { name: 'Cómo usar Kiro en tu proyecto' });
   await expect(section).toBeVisible();
-  await expect(section).toContainText('15 puntos');
+  await expect(section).not.toContainText('puntos');
   const tree = section.getByRole('figure', { name: 'Ejemplo de repositorio' });
   for (const file of ['.kiro/', 'requirements.md', 'design.md', 'tasks.md', 'steering/', 'hooks/', 'mcp.json', 'README.md']) {
     await expect(tree).toContainText(file);
@@ -193,8 +199,7 @@ test('explica cómo usar Kiro en el repositorio', async ({ page }) => {
   for (const name of ['Steering', 'Hooks', 'MCP', 'Powers']) {
     await expect(section.getByText(`${name}:`, { exact: true })).toBeVisible();
   }
-  await expect(section.getByRole('heading', { name: 'Cómo se califica Uso de Kiro' })).toBeVisible();
-  await expect(section.locator('.kiro-scale li')).toHaveCount(5);
+  await expect(section.getByRole('heading', { name: 'Cómo se califica Uso de Kiro' })).toHaveCount(0);
 });
 
 test('premios: finalistas por revisión técnica y físicos solo presenciales', async ({ page }) => {
