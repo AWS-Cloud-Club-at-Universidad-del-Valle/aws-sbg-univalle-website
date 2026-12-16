@@ -7,7 +7,7 @@ import mdx from '@astrojs/mdx';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://awsunivalle.dev',
-  integrations: [sitemap(), mdx()],
+  integrations: [sitemap({ filter: (url) => new URL(url).pathname.replace(/\/$/, '') !== '/kirothon/staff' }), mdx()],
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {

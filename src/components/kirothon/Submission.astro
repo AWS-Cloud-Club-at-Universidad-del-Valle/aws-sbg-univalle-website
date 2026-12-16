@@ -15,9 +15,9 @@ const descriptionMax = 280;
     <h2 id="kiro-submit-title">Entrega tu proyecto</h2>
     <p id="kiro-window" class="window" data-state="before">Las entregas abren el sábado 19 a las 2:35 p. m.</p>
     <ul class="rules">
-      <li><strong>Qué se entrega:</strong> el link de un repositorio <strong>público</strong> de GitHub, con un README que explique cómo ejecutar la solución.</li>
-      <li><strong>Vale la última entrega antes de las 5:30 p. m.</strong> Puedes volver a entregar: cada entrega reemplaza la anterior.</li>
-      <li><strong>Guardamos el commit de ese momento:</strong> el último commit de la rama principal cuando entregas. Si subes cambios después, vuelve a entregar para que cuenten.</li>
+      <li><strong>Entrega</strong> el link de un repositorio <strong>público</strong> de GitHub, que incluya instrucciones para ejecutar la solución.</li>
+      <li><strong>Vale la última entrega antes de las 5:30 p. m.</strong> Puedes volver a entregar. Cada entrega reemplaza la anterior.</li>
+      <li><strong>Guardamos el commit de ese momento.</strong> Es el último commit de la rama principal cuando entregas. Si subes cambios después, vuelve a entregar para que cuenten.</li>
       <li>Usa el nombre del equipo y el correo del líder con los que se inscribieron.</li>
     </ul>
   </div>
@@ -27,7 +27,7 @@ const descriptionMax = 280;
     <form id="kiro-sub-form" aria-labelledby="kiro-submit-title" novalidate>
       <fieldset id="kiro-sub-fields" disabled={!endpoint}>
         <legend class="sr-only">Datos de la entrega</legend>
-        <label for="kiro-sub-team">Nombre del equipo</label>
+        <label for="kiro-sub-team">Nombre que usó el equipo al inscribirse</label>
         <input id="kiro-sub-team" name="team" required minlength="2" maxlength="60" autocomplete="off"
           aria-describedby="kiro-sub-team-error" />
         <p class="field-error" id="kiro-sub-team-error"></p>
@@ -63,7 +63,7 @@ const descriptionMax = 280;
       </fieldset>
     </form>
     <p id="kiro-sub-status" role="status"></p>
-    <p id="kiro-sub-error" role="alert"></p>
+    <p id="kiro-sub-error" aria-live="assertive"></p>
 
     <div id="kiro-sub-result" class="result" hidden>
       <p class="result-title">Entrega recibida</p>
@@ -156,6 +156,7 @@ const descriptionMax = 280;
       if (fields.disabled || !endpoint) return;
       status.textContent = '';
       submitError.textContent = '';
+      result.hidden = true;
 
       const teamName = team.value.trim();
       const leaderEmail = email.value.trim().toLowerCase();
@@ -192,7 +193,7 @@ const descriptionMax = 280;
           status.textContent = '';
           submitError.textContent = `${data.error} Puedes volver a intentarlo.`;
         } else if (response.ok && data?.ok === true) {
-          const savedRepo = typeof data.repo === 'string' && data.repo ? data.repo : repoUrl!;
+          const savedRepo = typeof data.repo === 'string' && data.repo ? normalizeRepo(data.repo) ?? repoUrl! : repoUrl!;
           const commit = typeof data.commit === 'string' ? data.commit.slice(0, 7) : '';
           const submittedAt = Date.parse(data.submittedAt);
           $('result-team').textContent = typeof data.team === 'string' && data.team ? data.team : teamName;
@@ -218,56 +219,57 @@ const descriptionMax = 280;
 </script>
 
 <style>
-  .submission { display: grid; align-items: start; gap: 1.25rem; padding-block: 0 3rem; }
+  .submission { scroll-margin-top: 6rem; display: grid; align-items: start; gap: 1.25rem; padding-block: 0 3rem; }
   .intro, .card {
     min-width: 0;
     padding: clamp(1.15rem, 3vw, 2rem);
-    border: 1px solid var(--sbg-border);
+    border: 1px solid #666;
     border-radius: 1rem;
-    background: var(--sbg-bg-surface);
+    background: #131313;
   }
   .intro { border-top: 2px solid var(--kiro-purple); }
   .card { border-color: var(--kiro-purple); box-shadow: 6px 6px 0 var(--kiro-purple); }
-  .step-number { color: var(--kiro-light); font: 0.875rem var(--kiro-mono); }
+  .step-number { color: #fff; font: 0.875rem var(--kiro-mono); }
   h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-block: 0.25rem 0.75rem; }
   .window {
     display: inline-block;
     padding: 0.35rem 0.7rem;
     border: 1px solid var(--kiro-purple);
     border-radius: 0.35rem;
-    background: var(--sbg-bg-elevated);
+    background: #202020;
     color: #fff;
     font: 700 0.875rem/1.4 var(--kiro-mono);
   }
-  .window[data-state="open"] { background: var(--kiro-purple); }
+  .window[data-state="open"] { color: black; background: var(--kiro-purple); }
   .rules { display: grid; gap: 0.65rem; margin-top: 1rem; padding-left: 1.1rem; list-style: square; }
   .rules li::marker { color: var(--kiro-purple); }
-  .rules strong { color: var(--sbg-text); }
-  .closed { color: var(--kiro-light); margin-bottom: 0.65rem; }
+  .rules strong { color: #fff; }
+  .closed { color: #fff; margin-bottom: 0.65rem; }
   fieldset { min-width: 0; }
   fieldset:disabled { opacity: 0.62; }
   label { display: block; font-weight: 700; }
   label:not(:first-of-type), .label-row { margin-top: 1rem; }
   .label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
   .label-row label { margin-top: 0; }
-  .optional { color: var(--sbg-text-muted); font-weight: 400; }
-  .counter { color: var(--sbg-text-muted); font: 0.8rem var(--kiro-mono); font-variant-numeric: tabular-nums; }
-  .counter[data-near="true"] { color: var(--kiro-light); }
+  .optional { color: #ccc; font-weight: 400; }
+  .counter { color: #ccc; font: 0.8rem var(--kiro-mono); font-variant-numeric: tabular-nums; }
+  .counter[data-near="true"] { color: #fff; }
   input, textarea {
     display: block;
     width: 100%;
     min-height: 44px;
     margin-top: 0.25rem;
     padding: 0.55rem 0.7rem;
-    border: 1px solid var(--sbg-border);
+    border: 1px solid #666;
     border-radius: 0.45rem;
-    background: var(--sbg-bg-elevated);
+    background: #202020;
   }
   textarea { resize: vertical; }
-  :is(input, textarea, button, a):focus-visible { outline: 2px solid var(--kiro-light); outline-offset: 3px; }
-  [aria-invalid="true"] { border-color: #ff9aab; }
+  :is(input, textarea, button, a):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  [aria-invalid="true"] { border-color: #fff; }
+  .hint, .rules { color: #ccc; }
   .hint { margin-top: 0.3rem; font-size: 0.875rem; }
-  .field-error, #kiro-sub-error { color: #ffabb8; }
+  .field-error, #kiro-sub-error { color: #fff; }
   .field-error { font-size: 0.875rem; }
   .field-error:not(:empty) { margin-top: 0.35rem; }
   .action {
@@ -278,27 +280,27 @@ const descriptionMax = 280;
     padding: 0.7rem 1.1rem;
     min-height: 48px;
     border-radius: 0.55rem;
-    background: #6f2bd0;
-    color: white;
+    background: #9046FF;
+    color: black;
     font-weight: 700;
     cursor: pointer;
   }
-  .action:hover:not(:disabled) { background: #7833dd; }
+  .action:hover:not(:disabled) { background: #fff; }
   button:disabled { cursor: not-allowed; }
-  #kiro-sub-status { color: var(--kiro-light); }
+  #kiro-sub-status { color: #fff; }
   #kiro-sub-status:not(:empty), #kiro-sub-error:not(:empty) { margin-top: 1rem; }
   .result {
     margin-top: 1.25rem;
     padding: 1rem;
     border: 2px solid var(--kiro-purple);
     border-radius: 0.6rem;
-    background: var(--sbg-bg-elevated);
+    background: #202020;
   }
   .result-title { color: #fff; font: 700 1rem/1.35 var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.04em; }
   .result dl { display: grid; gap: 0.6rem; margin-block: 0.85rem; }
-  .result dt { color: var(--sbg-text-muted); font: 0.75rem var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.1em; }
+  .result dt { color: #ccc; font: 0.75rem var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.1em; }
   .result dd { color: #fff; overflow-wrap: anywhere; }
-  .result a { color: var(--kiro-light); text-decoration: underline; text-underline-offset: 0.2em; }
+  .result a { color: #fff; text-decoration: underline; text-underline-offset: 0.2em; }
   .result code { font: 700 1.1rem var(--kiro-mono); letter-spacing: 0.05em; }
   @media (min-width: 600px) {
     .result dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }

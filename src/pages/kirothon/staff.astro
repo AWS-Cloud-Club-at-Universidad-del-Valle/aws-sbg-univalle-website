@@ -1,0 +1,96 @@
+---
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
+import { CRITERIA, ROUNDS } from '@/components/kirothon/staff/criteria';
+const views = ['Entregas', 'Calificar', 'Ranking', 'Informes'];
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Staff · Kirothon Univalle</title>
+</head>
+<body>
+<main>
+  <header>
+    <div><small>KIROTHON / TULUÁ 2026</small><h1>Panel del staff</h1></div>
+    <div id="actions" hidden><button id="refresh">Actualizar</button> <button id="exit">Salir</button></div>
+  </header>
+  <form id="login" autocomplete="off">
+    <label>Clave del staff<input type="password" id="key" required aria-describedby="error" /></label>
+    <button id="enter" class="primary">Entrar</button>
+  </form>
+  <p role="alert" id="error"></p>
+  <div id="panel" hidden>
+    <p id="time"></p>
+    <nav aria-label="Vistas del panel">
+      {views.map((view,i)=><button aria-pressed={i===0?'true':'false'} aria-controls={view}>{view}</button>)}
+    </nav>
+    <section id="Entregas"></section>
+    <section id="Calificar" hidden>
+      <form id="score" aria-describedby="feedback">
+        <fieldset id="editor">
+          <div class="grid">
+            <label>Nombre del jurado<input id="judge" required pattern=".*\S.*" aria-describedby="feedback" /></label>
+            <label>Ronda<select id="round">{ROUNDS.map(r=><option value={r.id}>{r.label}</option>)}</select></label>
+            <label>Equipo<select id="team" required aria-describedby="feedback"></select></label>
+          </div>
+          <p>Solo cuentan las notas del jurado. Si vuelves a guardar, reemplazas tu nota para este equipo y ronda.</p>
+          <div class="grid">
+            {CRITERIA.map(c=><fieldset class="card" id={c.id}>
+              <legend>{c.label} · {c.weight} pts</legend>
+              <p>{c.hint}</p><p class="suggestion"></p>
+              <div class="choices">{[1,2,3,4,5].map(n=><label><input type="radio" name={c.id} value={n} required aria-describedby="feedback" /><span>{n}</span></label>)}</div>
+            </fieldset>)}
+          </div>
+          <p id="preview"></p><button class="primary" id="save">Guardar</button>
+        </fieldset>
+        <p id="feedback" role="status"></p>
+      </form>
+    </section>
+    <section id="Ranking" hidden class="grid"></section>
+    <section id="Informes" hidden></section>
+  </div>
+</main>
+<script>
+  import '@/components/kirothon/staff/panel';
+</script>
+</body>
+</html>
+<style is:global>
+  * { box-sizing:border-box }
+  [hidden], p:empty { display:none!important }
+  body { --accent:#9046FF; color-scheme:dark; background:#090909; color:white; margin:0; font:16px/1.5 system-ui; overflow-wrap:anywhere }
+  main { width:min(960px,92%); margin:clamp(20px,5vw,64px) auto }
+  header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border-bottom:2px solid var(--accent); padding-bottom:16px }
+  h1,h2,h3,p { margin:0 }
+  h1 { font-size:clamp(24px,4vw,38px) }
+  h1,h2,h3,legend,small,button,summary,#preview { font-family:'Space Mono',monospace }
+  small { letter-spacing:.14em }
+  p { margin:10px 0; color:#ccc }
+  button,input,select,span { border:1px solid #666; border-radius:8px; background:#191919; color:white; min-height:46px; padding:8px 12px; font-size:16px }
+  button,label,summary { font-weight:bold; cursor:pointer }
+  button:hover,summary:hover { border-color:white }
+  button:disabled { opacity:.65 }
+  :focus-visible,input:focus-visible + span { outline:3px solid white; outline-offset:3px }
+  input,select { display:block; width:100%; margin-top:5px }
+  nav,.grid,.choices { display:grid; gap:16px; margin:20px 0; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)) }
+  nav { grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:10px }
+  .choices { grid-template-columns:repeat(5,1fr); gap:5px; margin:16px 0 0 }
+  .choices label { position:relative }
+  .choices input { position:absolute; inset:0; opacity:0; pointer-events:none; cursor:pointer; margin:0 }
+  span { display:block; text-align:center; padding-inline:0 }
+  .primary,[aria-pressed=true],input:checked + span { background:var(--accent); border-color:var(--accent); color:black }
+  fieldset { padding:0; border:0; margin:0; min-width:0 }
+  .card,#login,article,details { padding:16px; border:1px solid #444; border-radius:12px; background:#131313; min-width:0 }
+  #login { max-width:420px; margin:32px auto; padding:24px }
+  #login button { margin-top:16px; width:100% }
+  #login,.top,nav [aria-pressed=true] { border-color:var(--accent); box-shadow:4px 4px var(--accent) }
+  article,details { margin-top:14px }
+  a { color:white; text-decoration:underline 2px var(--accent); text-underline-offset:4px }
+  .suggestion,#error,#feedback { border-left:4px solid var(--accent); padding-left:10px; color:white }
+  summary { min-height:44px; padding:10px 0 }
+  #time { font:14px 'Space Mono',monospace }
+</style>
