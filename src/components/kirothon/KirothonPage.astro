@@ -3,7 +3,7 @@ import Countdown from './Countdown.astro';
 import Registration from './Registration.astro';
 import Submission from './Submission.astro';
 import SectionDivider from '@/components/common/SectionDivider.astro';
-import { KIROTHON, KIROTHON_RUBRIC } from '@/lib/constants';
+import { KIROTHON } from '@/lib/constants';
 
 const steps = [
   ['Requisitos', 'Define qué debe hacer tu solución.'],
@@ -210,16 +210,6 @@ const kiroChecklist = [
   '`mcp.json` no tiene claves ni tokens: solo `${VARIABLE}`.',
 ];
 
-const kiroScale = [
-  'Sin carpeta .kiro.',
-  'Carpeta .kiro decorativa o vacía.',
-  'Specs completas.',
-  'Specs + 2 de: steering, hooks, MCP, powers o skills, usados de verdad.',
-  'Todo lo anterior, coherente con el código y explicado en el README.',
-];
-
-const rubricTotal = KIROTHON_RUBRIC.reduce((sum, { weight }) => sum + weight, 0);
-const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
 ---
 
 <div class="kirothon">
@@ -283,7 +273,7 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
 
   <section class="container-sbg pb-12 lg:pb-16" aria-labelledby="kiro-use-title" data-reveal>
     <h2 id="kiro-use-title" class="text-2xl sm:text-3xl">Cómo usar Kiro en tu proyecto</h2>
-    <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Kiro es la herramienta principal de desarrollo. El criterio <strong>Uso de Kiro</strong> vale <strong>15 puntos</strong> y se califica en tu repositorio: lo que hay en la carpeta <code>.kiro</code> y lo que explica el README.</p>
+    <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Kiro es la herramienta principal de desarrollo. Así se ve en tu repositorio: lo que hay en la carpeta <code>.kiro</code> y lo que explica el README.</p>
     <div class="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <figure class="terminal">
         <figcaption class="code-label terminal-label">Ejemplo de repositorio</figcaption>
@@ -338,15 +328,6 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
       ))}
     </div>
 
-    <div class="recap-card mt-4">
-      <h3 class="recap-card__title">Cómo se califica Uso de Kiro</h3>
-      <ol class="kiro-scale mt-3">
-        {kiroScale.map((level, index) => (
-          <li><span class="code-label scale-score" aria-label={`Nivel ${index + 1}:`}>{index + 1}</span><span>{level}</span></li>
-        ))}
-      </ol>
-    </div>
-
     <div class="recap-card kiro-checklist mt-4">
       <h3 class="recap-card__title">Antes de entregar a las 5:30</h3>
       <ul class="mt-3">
@@ -360,7 +341,9 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
       <h2 id="format-title" class="text-2xl sm:text-3xl">Cómo funciona</h2>
       <p class="mt-4 max-w-2xl text-base leading-relaxed sm:text-lg">Compiten en <strong>equipos de {KIROTHON.teamMin} a {KIROTHON.teamMax} personas</strong>, cada uno con un líder. Todos los integrantes deben estar inscritos en Meetup o el equipo queda descalificado.</p>
       <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Es <strong>híbrida</strong>: puedes ir a la sede de Tuluá o participar virtual si vives fuera. Los equipos virtuales trabajan conectados al Google Meet del evento; el link está en el evento de Meetup. La inscripción es igual para todos: cada integrante se une en Meetup y el líder inscribe al equipo aquí.</p>
-      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Al cierre de entregas (5:30 p.m.), una revisión técnica de todos los repositorios, apoyada por un agente, elige <strong>5 finalistas</strong>{KIROTHON.showDeliverablesAndRubric ? ' con la misma rúbrica para todos' : ''}. Los 5 hacen pitch y el jurado decide el podio.</p>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Al cierre de entregas (5:30 p.m.), una revisión técnica de todos los repositorios, apoyada por un agente, elige <strong>5 finalistas</strong>. Los 5 hacen pitch y el jurado decide el podio.</p>
+      <h3 class="mt-6 text-lg font-bold">Qué se va a mirar</h3>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed sm:text-lg">Que trabajen con las buenas prácticas que recomienda Kiro en <a class="underline decoration-[var(--kiro-purple)] decoration-2 underline-offset-4 hover:text-[var(--kiro-purple)]" href="https://kiro.dev/2026/university/" target="_blank" rel="noopener noreferrer">Kiro University</a>: desarrollo guiado por specs (spec-driven), steering, hooks y Powers, entre otras. En «Cómo usar Kiro en tu proyecto» explicamos cada una.</p>
     </div>
     {KIROTHON.showDeliverablesAndRubric && (
       <div class="recap-card lifted deliverables">
@@ -376,40 +359,6 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
 
   <SectionDivider />
 
-  {KIROTHON.showDeliverablesAndRubric && (<>
-  <section class="container-sbg py-12 lg:py-16" aria-labelledby="rubric-title" data-reveal>
-    <div class="grid items-start gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
-      <div>
-        <h2 id="rubric-title" class="text-2xl sm:text-3xl">Rúbrica</h2>
-        <p class="mt-4"><strong class="rubric-total">{rubricTotal}</strong> puntos</p>
-        <p class="mt-4 max-w-sm text-[var(--sbg-text-muted)]">La revisión técnica califica los 6 primeros criterios (85 puntos) y elige a los finalistas. El pitch (15) lo califica el jurado en la final. En caso de empate gana más puntos en Solución y demo, luego en Uso de Kiro, luego la entrega más temprana.</p>
-      </div>
-      <div class="recap-card">
-        <table aria-labelledby="rubric-title">
-          <thead>
-            <tr><th scope="col" class="code-label">Criterio</th><th scope="col" class="code-label">Puntos</th></tr>
-          </thead>
-          <tbody>
-            {KIROTHON_RUBRIC.map(({ label, description, weight }) => (
-              <tr data-score-row>
-                <th scope="row">
-                  <strong>{label}</strong>
-                  <span>{description}</span>
-                  <div class="score-track" aria-hidden="true">
-                    <div class="score-fill" style={`--score: ${weight / maxPoints}`}></div>
-                  </div>
-                </th>
-                <td>{weight}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <SectionDivider />
-  </>)}
 
   <div class="container-sbg grid gap-4 py-12 md:grid-cols-2 lg:py-16" data-reveal>
     <section class="recap-card lifted" aria-labelledby="awards-title">
@@ -460,7 +409,7 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
       }
     }, { threshold: 0.08 });
 
-    page.querySelectorAll('[data-reveal], [data-score-row]').forEach((element) => observer.observe(element));
+    page.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element));
     page.querySelector('.marquee-track')?.classList.add('is-moving');
 
     document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
@@ -678,51 +627,10 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
     transform: translateY(0.1rem);
   }
 
-  .kiro-scale {
-    display: grid;
-    gap: 0.6rem;
-  }
-
-  .kiro-scale li {
-    display: grid;
-    grid-template-columns: 1.75rem 1fr;
-    align-items: baseline;
-    gap: 0.75rem;
-  }
-
-  .scale-score {
-    color: var(--kiro-purple);
-    font-weight: 700;
-    font-size: 1.1rem;
-    letter-spacing: 0;
-  }
 
   .deliverables {
     border-color: var(--kiro-purple);
     box-shadow: 6px 6px 0 var(--kiro-purple);
-  }
-
-  .rubric-total {
-    display: inline-block;
-    font: 700 clamp(2.5rem, 5vw, 4.5rem)/1 var(--kiro-mono);
-    color: var(--kiro-purple);
-    vertical-align: middle;
-  }
-
-  .score-track {
-    height: 0.25rem;
-    margin-top: 0.6rem;
-    overflow: hidden;
-    border-radius: 1rem;
-    background: var(--sbg-bg-elevated);
-  }
-
-  .score-fill {
-    height: 100%;
-    border-radius: inherit;
-    background: var(--kiro-purple);
-    transform: scaleX(var(--score));
-    transform-origin: left;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -730,10 +638,6 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
 
     .has-entered .typed-name {
       animation: kiro-type 380ms steps(var(--letters)) var(--step-delay) both;
-    }
-
-    [data-score-row].has-entered .score-fill {
-      animation: kiro-score 650ms ease-out both;
     }
 
     .marquee-track.is-moving { animation: kiro-tape 4.8s ease-out; }
@@ -758,10 +662,6 @@ const maxPoints = Math.max(...KIROTHON_RUBRIC.map(({ weight }) => weight));
     to { clip-path: inset(0); }
   }
 
-  @keyframes kiro-score {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(var(--score)); }
-  }
 
   @keyframes kiro-tape {
     from { transform: translateX(12.5%); }
