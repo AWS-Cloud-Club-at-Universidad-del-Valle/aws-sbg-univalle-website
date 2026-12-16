@@ -10,8 +10,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "test:apps-script": "node --test tests/apps-script/*.test.js",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "kirothon:local": "node scripts/kirothon-local/server.mjs",
+    "test:ensayo": "playwright test --config playwright.ensayo.config.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",

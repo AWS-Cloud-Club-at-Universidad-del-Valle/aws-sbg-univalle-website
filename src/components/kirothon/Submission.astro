@@ -1,0 +1,311 @@
+---
+import { KIROTHON } from '@/lib/constants';
+
+const endpoint = import.meta.env.PUBLIC_KIROTHON_FORM_URL?.trim();
+// El servidor (Apps Script) es quien decide la ventana; estas horas solo ajustan el aviso.
+const opensAt = `${KIROTHON.date}T14:35:00-05:00`;
+const deadline = `${KIROTHON.date}T17:30:00-05:00`;
+const descriptionMax = 280;
+---
+
+<section class="container-sbg submission" id="entrega" data-kiro-submission data-endpoint={endpoint}
+  data-opens-at={opensAt} data-deadline={deadline} aria-labelledby="kiro-submit-title">
+  <div class="intro">
+    <p class="step-number">Paso 3 · El día del evento</p>
+    <h2 id="kiro-submit-title">Entrega tu proyecto</h2>
+    <p id="kiro-window" class="window" data-state="before">Las entregas abren el sábado 19 a las 2:35 p. m.</p>
+    <ul class="rules">
+      <li><strong>Entrega</strong> el link de un repositorio <strong>público</strong> de GitHub, que incluya instrucciones para ejecutar la solución.</li>
+      <li><strong>Vale la última entrega antes de las 5:30 p. m.</strong> Puedes volver a entregar. Cada entrega reemplaza la anterior.</li>
+      <li><strong>Guardamos el commit de ese momento.</strong> Es el último commit de la rama principal cuando entregas. Si subes cambios después, vuelve a entregar para que cuenten.</li>
+      <li>Usa el nombre del equipo y el correo del líder con los que se inscribieron.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    {!endpoint && <p class="closed">Entregas aún no disponibles</p>}
+    <form id="kiro-sub-form" aria-labelledby="kiro-submit-title" novalidate>
+      <fieldset id="kiro-sub-fields" disabled={!endpoint}>
+        <legend class="sr-only">Datos de la entrega</legend>
+        <label for="kiro-sub-team">Nombre que usó el equipo al inscribirse</label>
+        <input id="kiro-sub-team" name="team" required minlength="2" maxlength="60" autocomplete="off"
+          aria-describedby="kiro-sub-team-error" />
+        <p class="field-error" id="kiro-sub-team-error"></p>
+
+        <label for="kiro-sub-email">Correo del líder</label>
+        <input id="kiro-sub-email" name="leaderEmail" type="email" required autocomplete="email"
+          aria-describedby="kiro-sub-email-error" />
+        <p class="field-error" id="kiro-sub-email-error"></p>
+
+        <label for="kiro-sub-repo">Link del repositorio en GitHub</label>
+        <input id="kiro-sub-repo" name="repo" type="url" required inputmode="url" autocomplete="url"
+          placeholder="https://github.com/equipo/proyecto" spellcheck="false"
+          aria-describedby="kiro-sub-repo-hint kiro-sub-repo-error" />
+        <p class="hint" id="kiro-sub-repo-hint">Debe ser público para que el jurado lo pueda abrir.</p>
+        <p class="field-error" id="kiro-sub-repo-error"></p>
+
+        <div class="label-row">
+          <label for="kiro-sub-description">Descripción <span class="optional">(opcional)</span></label>
+          <span class="counter" id="kiro-sub-counter" aria-hidden="true">0/{descriptionMax}</span>
+        </div>
+        <textarea id="kiro-sub-description" name="description" rows="3" maxlength={descriptionMax}
+          data-max={descriptionMax} aria-describedby="kiro-sub-description-hint kiro-sub-description-error"></textarea>
+        <p class="hint" id="kiro-sub-description-hint">Qué hace tu proyecto, en una o dos frases. Máximo {descriptionMax} caracteres.</p>
+        <p class="field-error" id="kiro-sub-description-error"></p>
+        <p class="sr-only" id="kiro-sub-counter-live" aria-live="polite"></p>
+
+        <div hidden>
+          <label for="kiro-sub-website">Sitio web</label>
+          <input id="kiro-sub-website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <button class="action" type="submit">Entregar proyecto</button>
+      </fieldset>
+    </form>
+    <p id="kiro-sub-status" role="status"></p>
+    <p id="kiro-sub-error" aria-live="assertive"></p>
+
+    <div id="kiro-sub-result" class="result" hidden>
+      <p class="result-title">Entrega recibida</p>
+      <dl>
+        <div><dt>Equipo</dt><dd id="kiro-sub-result-team"></dd></div>
+        <div><dt>Repositorio</dt><dd><a id="kiro-sub-result-repo" target="_blank" rel="noopener noreferrer"></a></dd></div>
+        <div><dt>Commit</dt><dd><code id="kiro-sub-result-commit"></code></dd></div>
+        <div><dt>Hora</dt><dd id="kiro-sub-result-time"></dd></div>
+      </dl>
+      <p>Si subes más cambios antes de las 5:30 p. m., vuelve a entregar.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const emailPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
+  // Mismas reglas que el servidor: github.com/<owner>/<repo>, con o sin www., .git, / o /tree/...
+  const repoPattern = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([a-z0-9](?:[a-z0-9-]{0,38}))\/([a-z0-9._-]{1,100}?)(?:\.git)?\/?(?:[/?#].*)?$/i;
+  const timeFormat = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' });
+
+  function normalizeRepo(value: string): string | null {
+    const match = value.trim().match(repoPattern);
+    if (!match) return null;
+    const [, owner, repo] = match;
+    if (owner.endsWith('-') || repo === '.' || repo === '..') return null;
+    return `https://github.com/${owner}/${repo}`;
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const submission = document.querySelector<HTMLElement>('[data-kiro-submission]');
+    if (!submission || submission.dataset.ready) return;
+    submission.dataset.ready = 'true';
+
+    const endpoint = submission.dataset.endpoint;
+    const opensAt = Date.parse(submission.dataset.opensAt ?? '');
+    const deadline = Date.parse(submission.dataset.deadline ?? '');
+    const $ = <T extends HTMLElement>(id: string) => submission.querySelector<T>(`#kiro-sub-${id}`)!;
+    const form = $<HTMLFormElement>('form');
+    const fields = $<HTMLFieldSetElement>('fields');
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const team = $<HTMLInputElement>('team');
+    const email = $<HTMLInputElement>('email');
+    const repo = $<HTMLInputElement>('repo');
+    const description = $<HTMLTextAreaElement>('description');
+    const counter = $('counter');
+    const counterLive = $('counter-live');
+    const status = $('status');
+    const submitError = $('error');
+    const result = $('result');
+    const windowNotice = submission.querySelector<HTMLElement>('#kiro-window')!;
+    const descriptionMax = Number(description.dataset.max);
+    let lastAnnounced = Infinity;
+
+    function updateWindow() {
+      const now = Date.now();
+      const state = now < opensAt ? 'before' : now < deadline ? 'open' : 'closed';
+      windowNotice.dataset.state = state;
+      windowNotice.textContent = state === 'before'
+        ? 'Las entregas abren el sábado 19 a las 2:35 p. m.'
+        : state === 'open'
+          ? 'Entregas abiertas hasta las 5:30 p. m.'
+          : 'Las entregas cerraron a las 5:30 p. m.';
+    }
+    updateWindow();
+    const windowTimer = window.setInterval(updateWindow, 30_000);
+    document.addEventListener('astro:before-swap', () => window.clearInterval(windowTimer), { once: true });
+
+    description.addEventListener('input', () => {
+      const length = description.value.length;
+      const remaining = descriptionMax - length;
+      counter.textContent = `${length}/${descriptionMax}`;
+      counter.dataset.near = String(remaining <= 20);
+      // Anuncia solo al cruzar umbrales, para no leer cada tecla.
+      const threshold = [0, 20, 50].find((limit) => remaining <= limit && limit < lastAnnounced);
+      if (threshold !== undefined) {
+        counterLive.textContent = remaining === 0 ? 'Llegaste al máximo de caracteres.' : `Quedan ${remaining} caracteres.`;
+        lastAnnounced = threshold;
+      } else if (remaining > 50) {
+        lastAnnounced = Infinity;
+      }
+    });
+
+    function fieldError(field: HTMLInputElement | HTMLTextAreaElement, message: string) {
+      field.setAttribute('aria-invalid', String(Boolean(message)));
+      submission!.querySelector(`#${field.id}-error`)!.textContent = message;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (fields.disabled || !endpoint) return;
+      status.textContent = '';
+      submitError.textContent = '';
+      result.hidden = true;
+
+      const teamName = team.value.trim();
+      const leaderEmail = email.value.trim().toLowerCase();
+      const repoUrl = normalizeRepo(repo.value);
+      const text = description.value.trim();
+      fieldError(team, teamName.length >= 2 && teamName.length <= 60 ? '' : 'Escribe el nombre del equipo, como lo inscribieron.');
+      fieldError(email, emailPattern.test(leaderEmail) ? '' : 'Escribe un correo válido.');
+      fieldError(repo, repo.value.trim()
+        ? repoUrl ? '' : 'Pega el link de GitHub del repo, por ejemplo https://github.com/equipo/proyecto.'
+        : 'Pega el link del repositorio.');
+      fieldError(description, text.length <= descriptionMax ? '' : `Usa máximo ${descriptionMax} caracteres.`);
+      const firstError = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (firstError) {
+        firstError.focus();
+        return;
+      }
+
+      const website = $<HTMLInputElement>('website').value;
+      fields.disabled = true;
+      button.textContent = 'Entregando…';
+      status.textContent = 'Revisando el repositorio en GitHub…';
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'submit', team: teamName, leaderEmail, repo: repoUrl, description: text,
+            ...(website ? { website } : {}),
+          }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        const data = await response.json();
+        if (data?.ok === false && typeof data.error === 'string' && data.error) {
+          status.textContent = '';
+          submitError.textContent = `${data.error} Puedes volver a intentarlo.`;
+        } else if (response.ok && data?.ok === true) {
+          const savedRepo = typeof data.repo === 'string' && data.repo ? normalizeRepo(data.repo) ?? repoUrl! : repoUrl!;
+          const commit = typeof data.commit === 'string' ? data.commit.slice(0, 7) : '';
+          const submittedAt = Date.parse(data.submittedAt);
+          $('result-team').textContent = typeof data.team === 'string' && data.team ? data.team : teamName;
+          const link = $<HTMLAnchorElement>('result-repo');
+          link.href = savedRepo;
+          link.textContent = savedRepo.replace(/^https:\/\//, '');
+          $('result-commit').textContent = commit || '—';
+          $('result-time').textContent = Number.isNaN(submittedAt) ? '—' : timeFormat.format(submittedAt);
+          result.hidden = false;
+          status.textContent = `¡Entrega recibida! Guardamos el commit ${commit} de ${link.textContent}.`;
+        } else {
+          throw new Error('Respuesta inesperada');
+        }
+      } catch {
+        status.textContent = '';
+        submitError.textContent = 'No pudimos confirmar la entrega. Revisa tu conexión y vuelve a intentarlo.';
+      } finally {
+        fields.disabled = false;
+        button.textContent = 'Entregar proyecto';
+      }
+    });
+  });
+</script>
+
+<style>
+  .submission { scroll-margin-top: 6rem; display: grid; align-items: start; gap: 1.25rem; padding-block: 0 3rem; }
+  .intro, .card {
+    min-width: 0;
+    padding: clamp(1.15rem, 3vw, 2rem);
+    border: 1px solid #666;
+    border-radius: 1rem;
+    background: #131313;
+  }
+  .intro { border-top: 2px solid var(--kiro-purple); }
+  .card { border-color: var(--kiro-purple); box-shadow: 6px 6px 0 var(--kiro-purple); }
+  .step-number { color: #fff; font: 0.875rem var(--kiro-mono); }
+  h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-block: 0.25rem 0.75rem; }
+  .window {
+    display: inline-block;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--kiro-purple);
+    border-radius: 0.35rem;
+    background: #202020;
+    color: #fff;
+    font: 700 0.875rem/1.4 var(--kiro-mono);
+  }
+  .window[data-state="open"] { color: black; background: var(--kiro-purple); }
+  .rules { display: grid; gap: 0.65rem; margin-top: 1rem; padding-left: 1.1rem; list-style: square; }
+  .rules li::marker { color: var(--kiro-purple); }
+  .rules strong { color: #fff; }
+  .closed { color: #fff; margin-bottom: 0.65rem; }
+  fieldset { min-width: 0; }
+  fieldset:disabled { opacity: 0.62; }
+  label { display: block; font-weight: 700; }
+  label:not(:first-of-type), .label-row { margin-top: 1rem; }
+  .label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .label-row label { margin-top: 0; }
+  .optional { color: #ccc; font-weight: 400; }
+  .counter { color: #ccc; font: 0.8rem var(--kiro-mono); font-variant-numeric: tabular-nums; }
+  .counter[data-near="true"] { color: #fff; }
+  input, textarea {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.25rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #666;
+    border-radius: 0.45rem;
+    background: #202020;
+  }
+  textarea { resize: vertical; }
+  :is(input, textarea, button, a):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  [aria-invalid="true"] { border-color: #fff; }
+  .hint, .rules { color: #ccc; }
+  .hint { margin-top: 0.3rem; font-size: 0.875rem; }
+  .field-error, #kiro-sub-error { color: #fff; }
+  .field-error { font-size: 0.875rem; }
+  .field-error:not(:empty) { margin-top: 0.35rem; }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1.25rem;
+    padding: 0.7rem 1.1rem;
+    min-height: 48px;
+    border-radius: 0.55rem;
+    background: #9046FF;
+    color: black;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .action:hover:not(:disabled) { background: #fff; }
+  button:disabled { cursor: not-allowed; }
+  #kiro-sub-status { color: #fff; }
+  #kiro-sub-status:not(:empty), #kiro-sub-error:not(:empty) { margin-top: 1rem; }
+  .result {
+    margin-top: 1.25rem;
+    padding: 1rem;
+    border: 2px solid var(--kiro-purple);
+    border-radius: 0.6rem;
+    background: #202020;
+  }
+  .result-title { color: #fff; font: 700 1rem/1.35 var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+  .result dl { display: grid; gap: 0.6rem; margin-block: 0.85rem; }
+  .result dt { color: #ccc; font: 0.75rem var(--kiro-mono); text-transform: uppercase; letter-spacing: 0.1em; }
+  .result dd { color: #fff; overflow-wrap: anywhere; }
+  .result a { color: #fff; text-decoration: underline; text-underline-offset: 0.2em; }
+  .result code { font: 700 1.1rem var(--kiro-mono); letter-spacing: 0.05em; }
+  @media (min-width: 600px) {
+    .result dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .submission { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+  }
+</style>
