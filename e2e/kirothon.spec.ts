@@ -222,3 +222,62 @@ test('la rúbrica tiene 7 criterios que suman 100 y 85 sin el pitch', () => {
   expect(total(rubric)).toBe(100);
   expect(total(rubric.filter(([id]) => id !== 'pitch'))).toBe(85);
 });
+
+test('la guía de Kiro explica cada función con ruta, pasos y ejemplo', async ({ page }) => {
+  await page.goto('/kirothon');
+  const section = page.getByRole('region', { name: 'Cómo usar Kiro en tu proyecto' });
+  const features = section.locator('details.kiro-feature');
+  const names = ['Specs (SDD)', 'Steering', 'Hooks', 'MCP', 'Powers', 'Skills', 'Modos del chat'];
+  await expect(features.locator('.feature-name')).toHaveText(names);
+  await expect(features.first()).toHaveAttribute('open', '');
+  await expect(features.first()).toContainText('CUANDO el organizador escanee un código válido');
+  await expect(features.first()).toContainText('EL SISTEMA DEBE');
+  await expect(features.nth(1)).not.toHaveAttribute('open');
+
+  const paths: Record<string, string> = {
+    Steering: '.kiro/steering/*.md',
+    Hooks: '.kiro/hooks/<nombre>.json',
+    MCP: '.kiro/settings/mcp.json',
+    Skills: '.kiro/skills/<nombre>/SKILL.md',
+  };
+  for (const [name, path] of Object.entries(paths)) {
+    const feature = features.filter({ has: page.locator('.feature-name', { hasText: new RegExp(`^${name}$`) }) });
+    await feature.locator('summary').click();
+    await expect(feature).toHaveAttribute('open', '');
+    await expect(feature.getByText('Dónde vive')).toBeVisible();
+    await expect(feature.getByText('Buenas prácticas')).toBeVisible();
+    await expect(feature.locator('dd code').first()).toContainText(path);
+    await expect(feature.locator('pre')).toBeVisible();
+  }
+
+  const hook = features.nth(2).locator('pre');
+  await expect(hook).toContainText('"version": "v1"');
+  await expect(hook).toContainText('"type": "command"');
+  const mcp = features.nth(3).locator('pre');
+  await expect(mcp).toContainText('awslabs.aws-documentation-mcp-server@latest');
+  await expect(mcp).not.toContainText(/token|api_key|password/i);
+  await expect(page.getByText('.kiro.hook')).toHaveCount(0);
+});
+
+test('los acordeones de Kiro se abren con el teclado', async ({ page }) => {
+  await page.goto('/kirothon');
+  const powers = page.locator('#kiro-powers');
+  await powers.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(powers).toHaveAttribute('open', '');
+  await expect(powers.getByText('+ Install')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(powers).not.toHaveAttribute('open');
+});
+
+test('cierra con la checklist antes de entregar', async ({ page }) => {
+  await page.goto('/kirothon');
+  const section = page.getByRole('region', { name: 'Cómo usar Kiro en tu proyecto' });
+  await expect(section.getByRole('heading', { name: 'Antes de entregar a las 5:30' })).toBeVisible();
+  const items = section.locator('.kiro-checklist li');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText('git check-ignore .kiro');
+  await expect(items.nth(1)).toContainText('tasks.md');
+  await expect(items.nth(2)).toContainText('«Cómo usamos Kiro»');
+  await expect(items.nth(3)).toContainText('${VARIABLE}');
+});
