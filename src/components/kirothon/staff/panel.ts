@@ -1,6 +1,6 @@
 import { CRITERIA, criteriaFor, maxFor, totalFor, type Round, type Scores } from './criteria';
 import type { Dashboard } from './types';
-import { hour, renderViews } from './views';
+import { hour, renderViews, renderReport, renderSuggestion } from './views';
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const key = get<HTMLInputElement>('key');
@@ -59,9 +59,18 @@ function preview() {
 function updateEditor(reset: boolean) {
   const selected = team.value;
   const current = data?.submissions.find((s) => s.team.toLowerCase() === selected.toLowerCase());
-  const report = data?.reports.find(
-    (r) => r.team.toLowerCase() === selected.toLowerCase() && r.commit === current?.commit,
-  );
+  const rows = current ? data?.reports.filter(r => r.team.toLowerCase() === selected.toLowerCase()) : [];
+  const report = rows?.find(r => r.commit === current?.commit)
+    ?? rows?.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  const content = get('report-content');
+  get('agent').hidden = !selected;
+  const signature = JSON.stringify([current, report]);
+  if (signature !== content.dataset.signature) {
+    content.dataset.signature = signature;
+    content.replaceChildren();
+    if (selected) renderReport(content, current, report?.commit, report?.report);
+  }
+  const suggested: Scores = {};
   const saved = data?.scores.find(
     (s) => s.round === round.value && s.judge === judge.value.trim() && s.team === selected,
   );
@@ -69,14 +78,25 @@ function updateEditor(reset: boolean) {
   for (const { id, finalOnly } of CRITERIA) {
     const field = get<HTMLFieldSetElement>(id);
     field.hidden = field.disabled = !!finalOnly && round.value === 'feria';
-    const suggestion = report?.report.suggested?.[id];
-    field.querySelector('p.suggestion')!.textContent = suggestion
-      ? `Sugerencia del agente · ${suggestion.score}/5 ${suggestion.why ?? ''}`
-      : '';
+    const value = renderSuggestion(field.querySelector('.suggestion')!, id, report?.report);
+    if (value) suggested[id] = value;
     if (reset)
       for (const radio of field.querySelectorAll('input'))
         radio.checked = Number(radio.value) === saved?.scores[id];
   }
+  const stage = round.value as Round;
+  const total = totalFor('feria', suggested);
+  get('agent-total').textContent = total === null ? '' :
+    `Total sugerido por el agente: ${total} / ${maxFor(stage)}${stage === 'final' ? ' · sin pitch' : ''}`;
+  const apply = get('apply');
+  apply.hidden = !Object.keys(suggested).length;
+  apply.onclick = () => {
+    for (const { id } of CRITERIA) {
+      if (suggested[id]) get(id).querySelector<HTMLInputElement>(`input[value="${suggested[id]}"]`)!.checked = true;
+    }
+    feedback.textContent = 'Sugerencias aplicadas. Revisa las notas antes de guardar.';
+    preview();
+  };
   preview();
 }
 judge.value = localStorage.getItem(judgeKey) ?? '';
