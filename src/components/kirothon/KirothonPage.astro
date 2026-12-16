@@ -41,7 +41,8 @@ const kiroExtras = [
   ['Steering', 'reglas del proyecto en .kiro/steering/*.md.'],
   ['Hooks', 'automatizaciones útiles en .kiro/hooks/.'],
   ['MCP', 'servidores que de verdad usaron, en .kiro/settings/mcp.json.'],
-  ['Powers', 'powers de Kiro instalados y usados, documentados en el README o en .kiro.'],
+  ['Powers', 'powers de Kiro instalados y usados; como no quedan en .kiro, explícalos en el README.'],
+  ['Skills', 'instrucciones reutilizables en .kiro/skills/<nombre>/SKILL.md.'],
 ] as const;
 
 /** Parte un texto en tramos normales y de código (entre acentos graves). */
@@ -213,7 +214,7 @@ const kiroScale = [
   'Sin carpeta .kiro.',
   'Carpeta .kiro decorativa o vacía.',
   'Specs completas.',
-  'Specs + 2 de: steering, hooks, MCP o powers, usados de verdad.',
+  'Specs + 2 de: steering, hooks, MCP, powers o skills, usados de verdad.',
   'Todo lo anterior, coherente con el código y explicado en el README.',
 ];
 
