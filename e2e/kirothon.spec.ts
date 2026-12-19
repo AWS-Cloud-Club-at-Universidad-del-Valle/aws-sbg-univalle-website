@@ -278,7 +278,7 @@ test('los acordeones de Kiro se abren con el teclado', async ({ page }) => {
 test('cierra con la checklist antes de entregar', async ({ page }) => {
   await page.goto('/kirothon');
   const section = page.getByRole('region', { name: 'Cómo usar Kiro en tu proyecto' });
-  await expect(section.getByRole('heading', { name: 'Antes de entregar a las 5:30' })).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Antes de entregar a las 5:40' })).toBeVisible();
   const items = section.locator('.kiro-checklist li');
   await expect(items).toHaveCount(4);
   await expect(items.nth(0)).toContainText('git check-ignore .kiro');
