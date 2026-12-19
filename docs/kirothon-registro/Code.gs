@@ -483,7 +483,7 @@ function accounts(db, p, users, user) {
 }
 
 function staff(payload) {
-  if (['dashboard', 'users.list'].includes(payload.op)) return staffOperation(payload);
+  if (['dashboard', 'users.list', 'contacts'].includes(payload.op)) return staffOperation(payload);
   return locked(() => staffOperation(payload));
 }
 
@@ -501,6 +501,15 @@ function staffOperation(payload) {
   const admin = user.rol === 'admin';
   if (op === 'password.change' || clean(op).startsWith('users.')) return accounts(db, payload, users, user);
   if (op === 'dashboard') return json(dashboard(db, properties, user));
+  // Correo del líder de cada entrega, para la retroalimentación por SES. Solo con la
+  // clave maestra (el script del PC del staff): el panel del navegador nunca ve correos.
+  if (op === 'contacts') {
+    if (!validKey(payload.key, properties.STAFF_KEY)) return failure('Operación no válida.');
+    const contacts = readRows(db, 'Entregas')
+      .filter((row) => row[0])
+      .map((row) => ({ team: row[0], leaderEmail: row[1] }));
+    return json({ ok: true, contacts });
+  }
   if (admin && ['finalists.swap', 'finalists.reset'].includes(op)) {
     const swap = op === 'finalists.swap';
     if (swap) {

@@ -106,6 +106,18 @@ test('entrega, normalización, reemplazo, privacidad y token', () => {
   assert.doesNotMatch(JSON.stringify(data), /@|Leo Sol|mock|test-only/);
 });
 
+test('contactos de líderes solo con la clave maestra', () => {
+  const { post, properties } = fixture();
+  properties.GITHUB_TOKEN = 'mock';
+  post(submit);
+  const data = post({ ...staff, op: 'contacts' });
+  assert.equal(data.ok, true);
+  assert.equal(data.contacts.length, 1);
+  assert.equal(data.contacts[0].team, team);
+  assert.match(data.contacts[0].leaderEmail, /@/);
+  assert.equal(post({ ...staff, key: 'otra-clave', op: 'contacts' }).ok, false);
+});
+
 test('avisa al agente evaluador sin datos del equipo y sin romper la entrega', () => {
   const { post, calls, properties, responses } = fixture();
   assert.equal(post(submit).ok, true);
