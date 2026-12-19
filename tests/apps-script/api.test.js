@@ -149,7 +149,7 @@ test('ventana configurable, honeypot, identidad y campos públicos', () => {
   assert.deepEqual(post({ ...submit, website: 'spam' }), ok);
   delete properties.SUBMIT_OPENS_AT;
   properties.SUBMIT_DEADLINE = '2026-12-19T19:59:00Z';
-  assert.equal(post(submit).error, 'Las entregas cerraron a las 5:30 p. m.');
+  assert.equal(post(submit).error, 'Las entregas cerraron a las 5:40 p. m.');
   delete properties.SUBMIT_DEADLINE;
   for (const change of [{ team: 'otro' }, { leaderEmail: 'leo@example.org' }]) {
     assert.equal(post({ ...submit, ...change }).error, 'No encontramos ese equipo con ese correo de líder.');

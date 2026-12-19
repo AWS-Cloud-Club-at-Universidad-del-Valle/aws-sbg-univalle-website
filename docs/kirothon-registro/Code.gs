@@ -164,13 +164,13 @@ function githubUrl(value) {
 
 function submissionWindow(properties) {
   const opens = new Date(properties.SUBMIT_OPENS_AT || '2026-12-19T14:35:00-05:00');
-  const end = new Date(properties.SUBMIT_DEADLINE || '2026-12-19T17:30:00-05:00');
+  const end = new Date(properties.SUBMIT_DEADLINE || '2026-12-19T17:40:00-05:00');
   return { opensAt: opens.toISOString(), deadline: end.toISOString() };
 }
 
 function windowError(now, window) {
   if (now < new Date(window.opensAt)) return 'Las entregas abren el sábado a las 2:35 p. m.';
-  if (now > new Date(window.deadline)) return 'Las entregas cerraron a las 5:30 p. m.';
+  if (now > new Date(window.deadline)) return 'Las entregas cerraron a las 5:40 p. m.';
   return null;
 }
 
