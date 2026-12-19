@@ -159,9 +159,11 @@ function extraViews(d: Dashboard) {
     node('h2', 'Top 5' + (d.provisional ? ' · Provisional' : '')),
     ...d.finalists.map((r) => node('article', r.team + ' · ' + r.total + ' / 85 · ' + r.origin)),
   );
+  // Los jurados solo ven equipos con informe del agente: los "sin informe" se ocultan.
+  const ranking = d.user.rol === 'jurado' ? d.agentRanking.filter((r) => r.total !== null) : d.agentRanking;
   get('full').replaceChildren(
     node('h2', 'Ranking del agente'),
-    ...d.agentRanking.map((r, i) =>
+    ...ranking.map((r, i) =>
       node('p', r.total === null ? r.team + ' · sin informe' : i + 1 + '. ' + r.team + ' · ' + r.total + ' / 85'),
     ),
   );

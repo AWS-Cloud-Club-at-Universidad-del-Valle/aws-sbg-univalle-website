@@ -4,7 +4,7 @@ import { KIROTHON } from '@/lib/constants';
 const endpoint = import.meta.env.PUBLIC_KIROTHON_FORM_URL?.trim();
 // El servidor (Apps Script) es quien decide la ventana; estas horas solo ajustan el aviso.
 const opensAt = `${KIROTHON.date}T14:35:00-05:00`;
-const deadline = `${KIROTHON.date}T17:30:00-05:00`;
+const deadline = `${KIROTHON.date}T17:40:00-05:00`;
 const descriptionMax = 280;
 ---
 
@@ -16,7 +16,7 @@ const descriptionMax = 280;
     <p id="kiro-window" class="window" data-state="before">Las entregas abren el sábado 19 a las 2:35 p. m.</p>
     <ul class="rules">
       <li><strong>Entrega</strong> el link de un repositorio <strong>público</strong> de GitHub, que incluya instrucciones para ejecutar la solución.</li>
-      <li><strong>Vale la última entrega antes de las 5:30 p. m.</strong> Puedes volver a entregar. Cada entrega reemplaza la anterior.</li>
+      <li><strong>Vale la última entrega antes de las 5:40 p. m.</strong> Puedes volver a entregar. Cada entrega reemplaza la anterior.</li>
       <li><strong>Guardamos el commit de ese momento.</strong> Es el último commit de la rama principal cuando entregas. Si subes cambios después, vuelve a entregar para que cuenten.</li>
       <li>Usa el nombre del equipo y el correo del líder con los que se inscribieron.</li>
     </ul>
@@ -73,7 +73,7 @@ const descriptionMax = 280;
         <div><dt>Commit</dt><dd><code id="kiro-sub-result-commit"></code></dd></div>
         <div><dt>Hora</dt><dd id="kiro-sub-result-time"></dd></div>
       </dl>
-      <p>Si subes más cambios antes de las 5:30 p. m., vuelve a entregar.</p>
+      <p>Si subes más cambios antes de las 5:40 p. m., vuelve a entregar.</p>
     </div>
   </div>
 </section>
@@ -124,8 +124,8 @@ const descriptionMax = 280;
       windowNotice.textContent = state === 'before'
         ? 'Las entregas abren el sábado 19 a las 2:35 p. m.'
         : state === 'open'
-          ? 'Entregas abiertas hasta las 5:30 p. m.'
-          : 'Las entregas cerraron a las 5:30 p. m.';
+          ? 'Entregas abiertas hasta las 5:40 p. m.'
+          : 'Las entregas cerraron a las 5:40 p. m.';
     }
     updateWindow();
     const windowTimer = window.setInterval(updateWindow, 30_000);
