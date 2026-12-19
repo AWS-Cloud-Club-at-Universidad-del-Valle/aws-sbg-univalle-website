@@ -24,7 +24,8 @@ const ok = { ok: true };
 
 function fixture() {
   let time = now;
-  const properties = { STAFF_KEY: staff.key };
+  // Las inscripciones de estas pruebas ocurren antes del cierre de las 2:30 p. m.
+  const properties = { STAFF_KEY: staff.key, REGISTER_DEADLINE: '2026-12-19T21:00:00Z' };
   const calls = [];
   const responses = [];
   const { tables, doPost, isLocked } = createScript(
@@ -327,4 +328,14 @@ test('llave maestra, top 5, desempates, correcciones y promedio oficial', () => 
   assert.equal(post(staff).ranking.final.length, 0);
   post({ ...report, team: 'DD', commit: 'b'.repeat(40), report: d.reports[3].report });
   assert.equal(post(staff).agentRanking.at(-1).total, null);
+});
+
+test('las inscripciones cierran a la hora configurada', () => {
+  const { post, properties, tables } = fixture();
+  const before = tables.Equipos.rows.length;
+  properties.REGISTER_DEADLINE = '2026-12-19T19:30:00Z';
+  const closed = post({ ...registration, team: 'Tarde', members: [{ name: 'Sol', email: 'sol@example.org' }] });
+  assert.equal(closed.ok, false);
+  assert.match(closed.error, /cerraron a las 2:30/);
+  assert.equal(tables.Equipos.rows.length, before);
 });

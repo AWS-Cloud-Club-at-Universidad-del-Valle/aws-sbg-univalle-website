@@ -34,6 +34,11 @@ function doPost(e) {
     }
   }
   if (payload.website) return json({ ok: true });
+  // Cierre de inscripciones: 2:30 p. m. del 19-dic (se puede cambiar con la propiedad REGISTER_DEADLINE).
+  const cierre = new Date(PropertiesService.getScriptProperties().getProperty('REGISTER_DEADLINE') || '2026-12-19T14:30:00-05:00');
+  if (new Date() > cierre) {
+    return failure('Las inscripciones cerraron a las 2:30 p. m. Si llegaste a la Kirothon sin inscribirte, habla con el staff en la sala.');
+  }
 
   const team = clean(payload.team);
   if (team.length < 2 || team.length > 60) {
