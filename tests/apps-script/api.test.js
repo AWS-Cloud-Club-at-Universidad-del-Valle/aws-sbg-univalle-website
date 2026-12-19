@@ -24,7 +24,8 @@ const ok = { ok: true };
 
 function fixture() {
   let time = now;
-  const properties = { STAFF_KEY: staff.key };
+  // Las inscripciones de estas pruebas ocurren antes del cierre de las 2:30 p. m.
+  const properties = { STAFF_KEY: staff.key, REGISTER_DEADLINE: '2026-12-19T21:00:00Z' };
   const calls = [];
   const responses = [];
   const { tables, doPost, isLocked } = createScript(
@@ -106,6 +107,18 @@ test('entrega, normalización, reemplazo, privacidad y token', () => {
   assert.doesNotMatch(JSON.stringify(data), /@|Leo Sol|mock|test-only/);
 });
 
+test('contactos de líderes solo con la clave maestra', () => {
+  const { post, properties } = fixture();
+  properties.GITHUB_TOKEN = 'mock';
+  post(submit);
+  const data = post({ ...staff, op: 'contacts' });
+  assert.equal(data.ok, true);
+  assert.equal(data.contacts.length, 1);
+  assert.equal(data.contacts[0].team, team);
+  assert.match(data.contacts[0].leaderEmail, /@/);
+  assert.equal(post({ ...staff, key: 'otra-clave', op: 'contacts' }).ok, false);
+});
+
 test('avisa al agente evaluador sin datos del equipo y sin romper la entrega', () => {
   const { post, calls, properties, responses } = fixture();
   assert.equal(post(submit).ok, true);
@@ -136,7 +149,7 @@ test('ventana configurable, honeypot, identidad y campos públicos', () => {
   assert.deepEqual(post({ ...submit, website: 'spam' }), ok);
   delete properties.SUBMIT_OPENS_AT;
   properties.SUBMIT_DEADLINE = '2026-12-19T19:59:00Z';
-  assert.equal(post(submit).error, 'Las entregas cerraron a las 5:30 p. m.');
+  assert.equal(post(submit).error, 'Las entregas cerraron a las 5:40 p. m.');
   delete properties.SUBMIT_DEADLINE;
   for (const change of [{ team: 'otro' }, { leaderEmail: 'leo@example.org' }]) {
     assert.equal(post({ ...submit, ...change }).error, 'No encontramos ese equipo con ese correo de líder.');
@@ -315,4 +328,14 @@ test('llave maestra, top 5, desempates, correcciones y promedio oficial', () => 
   assert.equal(post(staff).ranking.final.length, 0);
   post({ ...report, team: 'DD', commit: 'b'.repeat(40), report: d.reports[3].report });
   assert.equal(post(staff).agentRanking.at(-1).total, null);
+});
+
+test('las inscripciones cierran a la hora configurada', () => {
+  const { post, properties, tables } = fixture();
+  const before = tables.Equipos.rows.length;
+  properties.REGISTER_DEADLINE = '2026-12-19T19:30:00Z';
+  const closed = post({ ...registration, team: 'Tarde', members: [{ name: 'Sol', email: 'sol@example.org' }] });
+  assert.equal(closed.ok, false);
+  assert.match(closed.error, /cerraron a las 2:30/);
+  assert.equal(tables.Equipos.rows.length, before);
 });
