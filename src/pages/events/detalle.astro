@@ -143,7 +143,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         const modIcon = ev.modality === 'VIRTUAL' ? ICONS.modVirtual : ICONS.pin;
 
         const descHtml = ev.description
-          ? sanitize(marked.parse(ev.description, { async: false }) as string)
+          ? sanitize(marked.parse(ev.description, { async: false, breaks: true }) as string)
           : '<p>Sin descripción disponible.</p>';
 
         // Hero inmersivo: imagen de fondo con overlay, badges + título encima.
