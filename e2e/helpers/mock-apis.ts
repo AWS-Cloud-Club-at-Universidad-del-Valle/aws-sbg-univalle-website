@@ -23,6 +23,19 @@ export type MockEvent = {
   registrationUrl?: string;
 };
 
+/** Como llega de Meetup: Markdown con saltos simples y más de 155 caracteres. */
+const LONG_DESCRIPTION = [
+  'Orientación para la certificación AWS Cloud Practitioner.',
+  '',
+  '**📅 Agenda**',
+  '4:00 p. m. Bienvenida y presentación del grupo',
+  '4:15 p. m. Dominios del examen y cómo se reparten los puntos',
+  '5:00 p. m. Preguntas de práctica resueltas entre todos',
+  '',
+  'Más información: https://awsunivalle.dev/kirothon',
+  'Organiza: AWS Student Builder Group, Universidad del Valle.',
+].join('\n');
+
 function buildCatalog(): MockEvent[] {
   const upcomingWorkshops: MockEvent[] = Array.from({ length: 13 }, (_, i) => ({
     id: `evt-workshop-${i + 1}`,
@@ -49,7 +62,7 @@ function buildCatalog(): MockEvent[] {
       eventType: 'CHARLA',
       status: 'UPCOMING',
       location: 'Google Meet',
-      description: 'Orientación para la certificación AWS Cloud Practitioner.',
+      description: LONG_DESCRIPTION,
     },
     {
       id: 'evt-hackathon-past',

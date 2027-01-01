@@ -68,6 +68,21 @@ test.describe('Eventos', () => {
     );
   });
 
+  test('el detalle muestra la descripción completa con sus renglones', async ({ page }) => {
+    await mockBackendApis(page);
+    await page.goto('/events/detalle?id=evt-charla-1');
+
+    const content = page.locator('#detail-content');
+    await expect(content).toContainText('Organiza: AWS Student Builder Group, Universidad del Valle.');
+
+    const agenda = content.locator('p', { hasText: 'Agenda' });
+    await expect(agenda.locator('br')).toHaveCount(3);
+    await expect(content.getByRole('link', { name: 'https://awsunivalle.dev/kirothon' })).toHaveAttribute(
+      'href',
+      'https://awsunivalle.dev/kirothon',
+    );
+  });
+
   test('detalle sin id y detalle inexistente muestran error', async ({ page }) => {
     await mockBackendApis(page);
 
